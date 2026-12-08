@@ -63,10 +63,13 @@ jobs:
             target: x86_64-unknown-linux-gnu
             args: --target x86_64-unknown-linux-gnu
           - name: macos
-            os: macos-latest
+            # Intel runner pool: the arm64 pool (macos-latest) often has no
+            # free machine for free accounts. Still builds a universal app.
+            os: macos-26-intel
             target: universal-apple-darwin
             args: --target universal-apple-darwin
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -129,6 +132,9 @@ jobs:
 
   release:
     needs: [version, build]
+    # Release whatever built: a platform whose runner was unavailable can be
+    # added later by re-running the workflow (the draft is replaced).
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
@@ -167,13 +173,15 @@ jobs:
           fi
 
           # The x64 installer is uploaded first: older updaters take the first setup .exe.
+          FILES=()
+          for f in "${N}_x64-setup.exe" "${N}_x86-setup.exe" "${N}_linux-amd64.deb" \
+                   "${N}_linux-x86_64.AppImage" "${N}_macos-universal.dmg" "${N}_macos-universal.app.tar.gz"; do
+            if [ -f "dist/$f" ]; then FILES+=("dist/$f"); else echo "::warning::$f was not built"; fi
+          done
+          if [ ${#FILES[@]} -eq 0 ]; then echo "::error::No installer was built"; exit 1; fi
+
           gh release create "$TAG" -R "$GITHUB_REPOSITORY" $FLAGS \
             --target "$GITHUB_SHA" \
             --title "EDC Evolution ${VERSION}" \
             --notes-file notes.md \
-            "dist/${N}_x64-setup.exe" \
-            "dist/${N}_x86-setup.exe" \
-            "dist/${N}_linux-amd64.deb" \
-            "dist/${N}_linux-x86_64.AppImage" \
-            "dist/${N}_macos-universal.dmg" \
-            "dist/${N}_macos-universal.app.tar.gz"
+            "${FILES[@]}"
