@@ -98,9 +98,15 @@ pub fn init(app: &AppHandle) {
     let cfg = load_config(app);
     if cfg.enabled {
         if let Err(e) = start(app, &cfg) {
-            *app.state::<McpState>().last_error.lock().unwrap() = Some(e);
+            set_error(&app, e);
         }
     }
+}
+
+fn set_error(app: &AppHandle, e: String) {
+    let state = app.state::<McpState>();
+    let mut guard = state.last_error.lock().unwrap();
+    *guard = Some(e);
 }
 
 fn start(app: &AppHandle, cfg: &McpConfig) -> Result<(), String> {
@@ -412,8 +418,12 @@ pub struct McpStatus {
 
 fn status(app: &AppHandle) -> McpStatus {
     let cfg = load_config(app);
-    let state = app.state::<McpState>();
-    let running = state.running.lock().unwrap().is_some();
+    let (running, error) = {
+        let state = app.state::<McpState>();
+        let running = state.running.lock().unwrap().is_some();
+        let error = state.last_error.lock().unwrap().clone();
+        (running, error)
+    };
     McpStatus {
         enabled: cfg.enabled,
         running,
@@ -421,7 +431,7 @@ fn status(app: &AppHandle) -> McpStatus {
         url: format!("http://127.0.0.1:{}/mcp", cfg.port),
         token: cfg.token,
         executable: std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default(),
-        error: state.last_error.lock().unwrap().clone(),
+        error,
     }
 }
 
@@ -437,7 +447,7 @@ pub fn mcp_set_enabled(app: AppHandle, enabled: bool) -> McpStatus {
     save_config(&app, &cfg);
     if enabled {
         if let Err(e) = start(&app, &cfg) {
-            *app.state::<McpState>().last_error.lock().unwrap() = Some(e);
+            set_error(&app, e);
         }
     } else {
         stop(&app);
@@ -452,7 +462,7 @@ pub fn mcp_regenerate_token(app: AppHandle) -> McpStatus {
     save_config(&app, &cfg);
     if cfg.enabled {
         if let Err(e) = start(&app, &cfg) {
-            *app.state::<McpState>().last_error.lock().unwrap() = Some(e);
+            set_error(&app, e);
         }
     }
     status(&app)
