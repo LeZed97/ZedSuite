@@ -138,8 +138,13 @@ fn start(app: &AppHandle, cfg: &McpConfig) -> Result<(), String> {
 }
 
 fn stop(app: &AppHandle) {
-    let state = app.state::<McpState>();
-    if let Some(r) = state.running.lock().unwrap().take() {
+    let taken = {
+        let state = app.state::<McpState>();
+        let mut guard = state.running.lock().unwrap();
+        let taken = guard.take();
+        taken
+    };
+    if let Some(r) = taken {
         r.stop.store(true, Ordering::SeqCst);
         // Wake the accept() loop so the thread sees the flag and exits.
         let _ = TcpStream::connect_timeout(
