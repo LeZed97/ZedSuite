@@ -2,7 +2,7 @@
  * Mappack export - WinOLS-compatible JSON mappack generator
  *
  * Produces the exact same format as the reference mappacks
- * ("Mappack Stage 1 LEON ARL 150 EDO ZedSuite.json"):
+ * ("Mappack Stage 1 LEON ARL 150 EDO EDC Evolution.json"):
  *  - root object { "maps": [ ... ] }
  *  - each map is a FLAT object of WinOLS keys, ALL values as strings
  *  - addresses as "$HEX" (uppercase, no padding)
@@ -367,11 +367,11 @@ export function serializeWinolsMappack(pack: { maps: WinolsMap[] }): Uint8Array 
   return bytes;
 }
 
-/** File name convention: "Mappack <project> ZedSuite.json" */
+/** File name convention: "Mappack <project> EDC Evolution.json" */
 export function mappackFileName(projectName: string): string {
   const clean = (projectName || "project")
     .replace(/[\\/:*?"<>|]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return `Mappack ${clean} ZedSuite.json`;
+  return `Mappack ${clean} EDC Evolution.json`;
 }

@@ -60,7 +60,7 @@ export async function handleLocalApi(
     }
     if (path === "/api/settings/public") {
       // 42 Mo : un projet WinOLS (.ols) de 2 Mo à plusieurs versions dépasse 10 Mo
-      return ok({ maxFileSizeMB: 42, siteName: "ZedSuite" });
+      return ok({ maxFileSizeMB: 42, siteName: "EDC Evolution" });
     }
     if (path === "/api/versioning/track-action") {
       return ok({ allowed: true, remaining: 1000000 });

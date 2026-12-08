@@ -1,0 +1,28 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EDC Evolution">
+  <defs>
+    <clipPath id="sq">
+      <rect x="0" y="0" width="1024" height="1024" rx="230"/>
+    </clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F1A24"/>
+      <stop offset="1" stop-color="#05080C"/>
+    </linearGradient>
+    <linearGradient id="curve" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.6" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <!-- map grid -->
+    <g stroke="#1E3A4C" stroke-width="6">
+      <path d="M192 192 V832 M352 192 V832 M512 192 V832 M672 192 V832 M832 192 V832"/>
+      <path d="M192 192 H832 M192 352 H832 M192 512 H832 M192 672 H832 M192 832 H832"/>
+    </g>
+    <!-- rising torque curve -->
+    <path d="M176 800 C 330 790, 380 560, 512 470 S 720 250, 860 220"
+          fill="none" stroke="url(#curve)" stroke-width="64" stroke-linecap="round"/>
+    <circle cx="860" cy="220" r="52" fill="#E0F2FE"/>
+  </g>
+</svg>

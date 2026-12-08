@@ -1,9 +1,9 @@
-// Ouvre une page GitHub de ZedSuite dans le navigateur par défaut (la webview
-// n'a pas d'onglets) : commande Rust limitée au dépôt ZedSuite.
+// Ouvre une page GitHub de EDC Evolution dans le navigateur par défaut (la webview
+// n'a pas d'onglets) : commande Rust limitée au dépôt EDC Evolution.
 import { invoke } from "@tauri-apps/api/core";
 
-export const ZEDSUITE_RELEASES_URL = "https://github.com/LeZed97/ZedSuite/releases";
-export const ZEDSUITE_REPO_URL = "https://github.com/LeZed97/ZedSuite";
+export const ZEDSUITE_RELEASES_URL = "https://github.com/BugTraqPT-ori/EDC-Evolution/releases";
+export const ZEDSUITE_REPO_URL = "https://github.com/BugTraqPT-ori/EDC-Evolution";
 
 export async function openExternal(url: string): Promise<void> {
   try {

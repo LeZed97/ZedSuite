@@ -59,7 +59,7 @@ export interface PlatformSettings {
 const defaultPlatformSettings: PlatformSettings = {
   maxFileSizeMB: 42,
   defaultCredits: 3,
-  siteName: "ZedSuite",
+  siteName: "EDC Evolution",
 };
 
 interface SettingsContextType {
@@ -161,7 +161,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           setPlatform({
             maxFileSizeMB: data.maxFileSizeMB ?? 42,
             defaultCredits: data.defaultCredits ?? 3,
-            siteName: data.siteName ?? "ZedSuite",
+            siteName: data.siteName ?? "EDC Evolution",
           });
         }
       } catch {

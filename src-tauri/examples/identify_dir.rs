@@ -29,7 +29,7 @@ fn main() {
             Ok(d) => d,
             Err(_) => continue,
         };
-        let id = zedsuite_lib::detector::ECUIdentifier::identify(&data);
+        let id = edc_evolution_lib::detector::ECUIdentifier::identify(&data);
         println!(
             "{:60} {:8} KB  -> {:?} {:?} ({:.0}%)  hw={:?} sw={:?}",
             path.file_name().unwrap_or_default().to_string_lossy(),

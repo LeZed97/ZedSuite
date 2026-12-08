@@ -5473,8 +5473,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "zedsuite"
-version = "1.2.6"
+name = "edc-evolution"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "env_logger",

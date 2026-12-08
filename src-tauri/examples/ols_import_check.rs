@@ -4,7 +4,7 @@
 //!
 //! Usage: cargo run --release --example ols_import_check -- <file.ols>
 
-use zedsuite_lib::ols_import;
+use edc_evolution_lib::ols_import;
 
 fn main() {
     let path = std::env::args().nth(1).unwrap_or_else(|| {
@@ -23,7 +23,7 @@ fn main() {
     );
     println!("  format {} | {} map(s) in the project | byte order {:?}", info.format_version, info.maps_count, info.byte_order);
     let rom_len = info.versions.first().map(|v| v.size as u32).unwrap_or(0);
-    for m in zedsuite_lib::ols_maps::parse_maps(&data, rom_len).iter().take(5) {
+    for m in edc_evolution_lib::ols_maps::parse_maps(&data, rom_len).iter().take(5) {
         println!(
             "    map {:?} {}x{} @0x{:X} f={} {:?} | X {:?} @0x{:X} f={} | Y {:?} @0x{:X} f={}",
             m.name, m.rows, m.cols, m.start, m.factor, m.unit, m.x.name, m.x.address, m.x.factor, m.y.name, m.y.address, m.y.factor

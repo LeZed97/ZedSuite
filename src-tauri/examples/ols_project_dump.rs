@@ -3,7 +3,7 @@
 //!
 //! Usage : cargo run --release --example ols_project_dump -- <fichier.ols>
 
-use zedsuite_lib::{ols_import, ols_maps};
+use edc_evolution_lib::{ols_import, ols_maps};
 
 fn main() {
     let path = std::env::args().nth(1).unwrap_or_else(|| {
@@ -39,7 +39,7 @@ fn main() {
         "total_maps": detected.len(),
         "processing_time_ms": 0,
         "file_size": rom_len,
-        "detector_version": zedsuite_lib::commands::detector_version(),
+        "detector_version": edc_evolution_lib::commands::detector_version(),
     });
     let out = format!("{path}.maps.json");
     std::fs::write(&out, serde_json::to_string_pretty(&json).unwrap()).expect("écriture");

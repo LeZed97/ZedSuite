@@ -392,7 +392,7 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
         fileDataBase64 = btoa(chunks.join(''));
       }
 
-      // Maps du projet : celles du détecteur ZedSuite, celles du projet WinOLS,
+      // Maps du projet : celles du détecteur EDC Evolution, celles du projet WinOLS,
       // ou les deux. Un calculateur pris en charge garde TOUT son comportement
       // habituel (solutions, codes défaut, puissance, complétude) ; les maps du
       // projet WinOLS viennent en plus, dans leur propre mappack.
@@ -741,7 +741,7 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
                               </div>
                             </div>
                             <p className={`mt-2 text-sm ${L ? "text-amber-700" : "text-amber-300"}`}>
-                              {t.upload?.ecuNotDetectedImport || "ZedSuite does not detect this file yet. You can still create the project, then import a map definition file (.xdf or .json) for this binary."}
+                              {t.upload?.ecuNotDetectedImport || "EDC Evolution does not detect this file yet. You can still create the project, then import a map definition file (.xdf or .json) for this binary."}
                             </p>
                           </div>
                         </div>
@@ -791,7 +791,7 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
                           </p>
                           {ecuIdentification.ols_maps && (
                             <p className={`mt-1 ${L ? "text-amber-700" : "text-amber-300"}`}>
-                              {t.upload?.olsUnsupportedEcu || "ZedSuite has no detector for this ECU: the maps shown are the ones defined in the WinOLS project. Solutions, fault codes and the power estimate are not available on it."}
+                              {t.upload?.olsUnsupportedEcu || "EDC Evolution has no detector for this ECU: the maps shown are the ones defined in the WinOLS project. Solutions, fault codes and the power estimate are not available on it."}
                             </p>
                           )}
                         </div>

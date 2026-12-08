@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    zedsuite_lib::run()
+    edc_evolution_lib::run()
 }
