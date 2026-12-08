@@ -64,6 +64,9 @@ import type { FileRecord } from "@/lib/types";
 import { PROJECT_NAME_MAX_LENGTH } from "@/lib/types";
 import { SolutionsModal } from "@/components/solutions-modal";
 import { ClaudeModal } from "@/components/claude-modal";
+import { McpProposalModal } from "@/components/mcp-proposal-modal";
+import { setMcpEditorContext, type McpProposal } from "@/lib/claude/mcp-bridge";
+import { getClaudeSettings } from "@/lib/claude/settings";
 import { mergeIntoModifications, type MapReaderDeps, type TunableMap, type CheckedMapChange } from "@/lib/claude/map-context";
 import { getSolutionImplementation, getSolutionsForECU, isLaunchControlActive } from "@/lib/ecu/solutions";
 import { CompareModal } from "@/components/compare-modal";
@@ -2480,6 +2483,7 @@ function EditorPageContent() {
   const [isSolutionsClosing, setIsSolutionsClosing] = useState(false);
   const [isClaudeOpen, setIsClaudeOpen] = useState(false);
   const [isClaudeClosing, setIsClaudeClosing] = useState(false);
+  const [mcpProposal, setMcpProposal] = useState<McpProposal | null>(null);
   // Solutions appliquées dans ce projet : { id: nom de version }
   const [usedSolutions, setUsedSolutions] = useState<Record<string, string>>({});
   const [solutionNotification, setSolutionNotification] = useState<{ count: number; visible: boolean; fading: boolean }>({ count: 0, visible: false, fading: false });
@@ -4888,6 +4892,45 @@ function EditorPageContent() {
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Claude Code / app Claude (serveur MCP local) : l'éditeur ouvert répond aux
+  // outils. Accessible seulement une fois le mappack déverrouillé, comme le
+  // bouton de l'assistant.
+  const mcpUnlockedRef = useRef(false);
+  mcpUnlockedRef.current = mappackUnlocked;
+  useEffect(() => {
+    if (!projectData) return;
+    setMcpEditorContext({
+      deps: () => {
+        if (!mcpUnlockedRef.current) {
+          throw new Error("The mappack of this project is locked. Ask the user to unlock it in the EDC Evolution editor first.");
+        }
+        return getClaudeDeps();
+      },
+      vehicle: () => {
+        const pd = claudeStateRef.current.projectData;
+        return {
+          projectName: pd?.project_name,
+          fileName: pd?.original_name || pd?.file_name,
+          ecuType: pd?.ecu_type,
+          brand: pd?.vehicle_brand,
+          model: pd?.vehicle_model,
+          engine: pd?.engine_type,
+          gearbox: pd?.transmission_type,
+          year: pd?.year,
+          power: pd?.power,
+          stage: pd?.stage,
+          notes: pd?.notes,
+          softwareVersion: pd?.software_version,
+          hardwareVersion: pd?.hardware_version,
+        };
+      },
+      maxCellChangePct: () => getClaudeSettings().maxCellChangePct,
+      onProposal: (p) => setMcpProposal(p),
+    });
+    return () => setMcpEditorContext(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!projectData]);
 
   const openClaude = () => {
     if (!mappackUnlocked || olsProjectBlocked()) return;
@@ -8792,6 +8835,21 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             </div>
           </div>
         </div>
+      )}
+
+      {/* Proposition envoyée par Claude Code / l'app Claude */}
+      {mcpProposal && projectData && (
+        <McpProposalModal
+          key={mcpProposal.receivedAt}
+          theme={theme}
+          proposal={mcpProposal}
+          getDeps={getClaudeDeps}
+          onApply={(changes) => {
+            handleApplyClaudeChanges(changes);
+            setMcpProposal(null);
+          }}
+          onClose={() => setMcpProposal(null)}
+        />
       )}
 
       {/* Claude assistant */}

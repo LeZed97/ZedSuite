@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Bell, LayoutDashboard, Check, RefreshCw, Sparkles } from "lucide-react";
 import { ClaudeSettingsForm } from "@/components/claude-settings-form";
+import { McpConnectForm } from "@/components/mcp-connect-form";
 import { useI18n } from "@/contexts/i18n-context";
 import { useSettings, type UserSettings } from "@/contexts/settings-context";
 import { ThemeProvider, useTheme, type Theme } from "@/contexts/theme-context";
@@ -485,6 +486,11 @@ function SettingsContent() {
               <h2 className={`text-xl font-bold ${titleColor}`}>Claude AI</h2>
             </div>
             <div className={`p-3 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+              <p className={`font-medium mb-2 ${labelColor}`}>Claude Code / Claude desktop app (subscription)</p>
+              <McpConnectForm light={isLight} />
+            </div>
+            <div className={`mt-3 p-3 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+              <p className={`font-medium mb-2 ${labelColor}`}>Built-in assistant (Anthropic API key)</p>
               <ClaudeSettingsForm light={isLight} />
             </div>
           </div>

@@ -27,7 +27,19 @@ AI proposals are a starting point, not a validated calibration. Log the car or u
 
 ### Connecting Claude
 
-The assistant calls the Anthropic API with **your own API key**:
+There are two ways, and you can use either.
+
+**With a Claude Pro or Max subscription — Claude Code or the Claude desktop app.** EDC Evolution runs a small MCP server on your computer (127.0.0.1 only, protected by a token) that Anthropic's own apps can connect to:
+
+1. In EDC Evolution, open **Settings → Claude AI** and tick **Allow Claude Code and the Claude app to connect**.
+2. Copy the ready-made setup:
+   - **Claude Code:** run the `claude mcp add …` command shown there, once.
+   - **Claude desktop app:** Settings → Developer → Edit Config, merge in the JSON shown there, restart Claude. (It launches EDC Evolution with `--mcp`, a windowless bridge to the running app.)
+3. Open a project in EDC Evolution, unlock its mappack, and ask Claude, e.g. *"Use EDC Evolution to review the torque limiter and propose a conservative Stage 1."*
+
+Claude reads the maps through the tools `get_project`, `list_maps` and `get_map`, and sends its proposal with `propose_changes`. The proposal opens in EDC Evolution for review, with the same checks as the built-in assistant (change cap, storage range, emissions maps read-only). Keep EDC Evolution open while Claude works.
+
+**With an Anthropic API key — the built-in assistant window.**
 
 1. Create a key at [console.anthropic.com](https://console.anthropic.com/settings/keys). API usage is billed by Anthropic per token, separately from a Claude.ai Pro/Max subscription.
 2. In EDC Evolution, open **Settings → Claude AI** (or the gear icon in the assistant window), paste the key, choose a model and click **Save and test**.

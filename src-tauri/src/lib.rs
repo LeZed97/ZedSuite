@@ -8,6 +8,7 @@ pub mod detector;
 pub mod mappack_import;
 pub mod models;
 pub mod ols_import;
+pub mod mcp;
 pub mod ols_maps;
 pub mod update;
 pub mod xdf_import;
@@ -52,6 +53,7 @@ pub fn run() {
         }
     }
     tauri::Builder::default()
+        .manage(mcp::McpState::default())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -80,6 +82,8 @@ pub fn run() {
                     let _ = window.center();
                 }
             }
+            // Serveur MCP local (Claude Code / app Claude), s'il est activé
+            mcp::init(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -99,6 +103,10 @@ pub fn run() {
             update::fetch_roadmap,
             update::download_and_install_update,
             claude::claude_messages,
+            mcp::mcp_status,
+            mcp::mcp_set_enabled,
+            mcp::mcp_regenerate_token,
+            mcp::mcp_tool_result,
         ])
         .run(tauri::generate_context!())
         .expect("error while running EDC Evolution");

@@ -162,6 +162,10 @@ export function ClaudeModal({ theme, isClosing, getDeps, vehicle, onApply, onClo
                 Anthropic, separately from a Claude.ai subscription), then paste it in Settings → Claude AI. The key stays on
                 this computer.
               </p>
+              <p className={`text-sm mb-3 ${textSoft}`}>
+                Have a Claude Pro or Max subscription? You can use Claude Code or the Claude desktop app instead, with no API
+                key: turn it on in Settings → Claude AI.
+              </p>
               <Button size="sm" onClick={() => setShowSettings(true)} className="text-white bg-gradient-to-r from-cyan-500 via-blue-500 to-violet-500">
                 Open Claude settings
               </Button>
@@ -302,7 +306,7 @@ export function ClaudeModal({ theme, isClosing, getDeps, vehicle, onApply, onClo
   );
 }
 
-function ChangeCard({
+export function ChangeCard({
   change,
   light,
   interactive,
