@@ -1,13 +1,18 @@
-ZedSuite — open source ECU map editor
-Copyright (C) 2026 ZedPerf
+EDC Evolution — open source ECU map editor with Claude AI assistance
+Copyright (C) 2026 EDC Evolution contributors
+
+EDC Evolution is a fork of ZedSuite:
+  ZedSuite — open source ECU map editor
+  Copyright (C) 2026 ZedPerf
+  https://github.com/LeZed97/ZedSuite
 
 This program is free software: you can redistribute it and/or modify it
 under the terms of the GNU General Public License version 3 (see LICENSE).
 
-The "ZedSuite" name, logo, mascot and application icons are trademarks of
-ZedPerf and are NOT covered by the GPL license grant (GPL-3.0 §7(e)).
-Forks and modified redistributions must use their own name and branding.
-See TRADEMARKS.md for the full policy.
+EDC Evolution is not affiliated with or endorsed by ZedPerf. The "ZedSuite"
+name, logo, mascot and application icons are trademarks of ZedPerf and are
+not used by this fork, as required by the ZedSuite trademark policy
+(TRADEMARKS.md, GPL-3.0 §7(e)).
 
-Official builds are published exclusively at:
-https://github.com/LeZed97/ZedSuite/releases
+"Claude" is a trademark of Anthropic. EDC Evolution uses the Anthropic API
+with each user's own API key and is not affiliated with Anthropic.

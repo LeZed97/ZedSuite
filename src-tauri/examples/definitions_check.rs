@@ -3,7 +3,7 @@
 //!
 //!   cargo run --example definitions_check -- <file> [rom size in bytes]
 
-use zedsuite_lib::{mappack_import, models::MapDimensions, xdf_import};
+use edc_evolution_lib::{mappack_import, models::MapDimensions, xdf_import};
 
 fn main() {
     let mut args = std::env::args().skip(1);

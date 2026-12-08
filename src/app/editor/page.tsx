@@ -34,6 +34,7 @@ import {
   Search,
   FileUp,
   Timer,
+  Sparkles,
 } from "lucide-react";
 import { PiHeadCircuit } from "react-icons/pi";
 import { HexdumpViewer, type MapRegion } from "@/components/hexdump-viewer";
@@ -62,6 +63,11 @@ import { hasEoiMaps } from "@/lib/ecu/bosch/eoi-calculation";
 import type { FileRecord } from "@/lib/types";
 import { PROJECT_NAME_MAX_LENGTH } from "@/lib/types";
 import { SolutionsModal } from "@/components/solutions-modal";
+import { ClaudeModal } from "@/components/claude-modal";
+import { McpProposalModal } from "@/components/mcp-proposal-modal";
+import { setMcpEditorContext, type McpProposal } from "@/lib/claude/mcp-bridge";
+import { getClaudeSettings } from "@/lib/claude/settings";
+import { mergeIntoModifications, type MapReaderDeps, type TunableMap, type CheckedMapChange } from "@/lib/claude/map-context";
 import { getSolutionImplementation, getSolutionsForECU, isLaunchControlActive } from "@/lib/ecu/solutions";
 import { CompareModal } from "@/components/compare-modal";
 import FloatingLines from "@/components/FloatingLines";
@@ -2475,6 +2481,9 @@ function EditorPageContent() {
   // Solutions modal state
   const [isSolutionsOpen, setIsSolutionsOpen] = useState(false);
   const [isSolutionsClosing, setIsSolutionsClosing] = useState(false);
+  const [isClaudeOpen, setIsClaudeOpen] = useState(false);
+  const [isClaudeClosing, setIsClaudeClosing] = useState(false);
+  const [mcpProposal, setMcpProposal] = useState<McpProposal | null>(null);
   // Solutions appliquées dans ce projet : { id: nom de version }
   const [usedSolutions, setUsedSolutions] = useState<Record<string, string>>({});
   const [solutionNotification, setSolutionNotification] = useState<{ count: number; visible: boolean; fading: boolean }>({ count: 0, visible: false, fading: false });
@@ -4770,7 +4779,7 @@ function EditorPageContent() {
    *  maps de l'éditeur (celle du store peut être en retard d'une détection). */
   /** Maps venues d'un projet WinOLS d'un calculateur non pris en charge :
    *  les solutions, les codes défaut et l'estimation de puissance reposent
-   *  tous sur des maps nommées par le détecteur ZedSuite, qui n'existent pas
+   *  tous sur des maps nommées par le détecteur EDC Evolution, qui n'existent pas
    *  ici. On le dit au lieu d'ouvrir une fenêtre vide. */
   /** Import d'un fichier de définitions de maps (.xdf TunerPro ou mappack
    *  .json) : c'est ainsi qu'un binaire que le détecteur ne reconnaît pas
@@ -4850,6 +4859,101 @@ function EditorPageContent() {
   const openSolutions = () => {
     if (!mappackUnlocked || olsProjectBlocked()) return;
     setIsSolutionsOpen(true);
+  };
+
+  // ── Claude assistant ────────────────────────────────────────────────
+  // Live view of the editor state for the assistant: maps, bytes of the open
+  // version, pending edits (same keys as MapViewer), flips and the display
+  // corrections of the Properties window.
+  const claudeStateRef = useRef({ projectData, allMapModifications, mapDisplaySettingsStore });
+  claudeStateRef.current = { projectData, allMapModifications, mapDisplaySettingsStore };
+  const getClaudeDeps = useCallback((): MapReaderDeps => {
+    const { projectData: pd, allMapModifications: mods, mapDisplaySettingsStore: store } = claudeStateRef.current;
+    const eff = (factor?: number, divisor?: number): number | undefined => {
+      if (typeof factor !== 'number' || !isFinite(factor)) return undefined;
+      const div = typeof divisor === 'number' && isFinite(divisor) && divisor !== 0 ? divisor : 1;
+      return factor / div;
+    };
+    return {
+      maps: ((pd?.detectionResults?.maps || []) as unknown as TunableMap[]),
+      bytes: pd?.file_data || [],
+      ecuType: pd?.ecu_type,
+      modifications: mods,
+      flips: mapAxesFlipRef.current,
+      cellCorrections: (map) => {
+        const ds = store.get(map.address);
+        const m = map as unknown as MapData;
+        return {
+          correction: (ds ? eff(ds.factor, ds.divisor) : undefined) ?? (m.correction_factor ?? 1.0),
+          offset: ds && typeof ds.offset === 'number' && isFinite(ds.offset) ? ds.offset : (m.offset ?? 0.0),
+        };
+      },
+      axisSources: (map) => effectiveAxisSources(map as unknown as MapData, store),
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Claude Code / app Claude (serveur MCP local) : l'éditeur ouvert répond aux
+  // outils. Accessible seulement une fois le mappack déverrouillé, comme le
+  // bouton de l'assistant.
+  const mcpUnlockedRef = useRef(false);
+  mcpUnlockedRef.current = mappackUnlocked;
+  useEffect(() => {
+    if (!projectData) return;
+    setMcpEditorContext({
+      deps: () => {
+        if (!mcpUnlockedRef.current) {
+          throw new Error("The mappack of this project is locked. Ask the user to unlock it in the EDC Evolution editor first.");
+        }
+        return getClaudeDeps();
+      },
+      vehicle: () => {
+        const pd = claudeStateRef.current.projectData;
+        return {
+          projectName: pd?.project_name,
+          fileName: pd?.original_name || pd?.file_name,
+          ecuType: pd?.ecu_type,
+          brand: pd?.vehicle_brand,
+          model: pd?.vehicle_model,
+          engine: pd?.engine_type,
+          gearbox: pd?.transmission_type,
+          year: pd?.year,
+          power: pd?.power,
+          stage: pd?.stage,
+          notes: pd?.notes,
+          softwareVersion: pd?.software_version,
+          hardwareVersion: pd?.hardware_version,
+        };
+      },
+      maxCellChangePct: () => getClaudeSettings().maxCellChangePct,
+      onProposal: (p) => setMcpProposal(p),
+    });
+    return () => setMcpEditorContext(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!projectData]);
+
+  const openClaude = () => {
+    if (!mappackUnlocked || olsProjectBlocked()) return;
+    setIsClaudeOpen(true);
+  };
+
+  const closeClaude = () => {
+    setIsClaudeClosing(true);
+    setTimeout(() => {
+      setIsClaudeOpen(false);
+      setIsClaudeClosing(false);
+    }, 200);
+  };
+
+  const handleApplyClaudeChanges = (changes: CheckedMapChange[]) => {
+    const deps = getClaudeDeps();
+    setAllMapModifications((prev) => mergeIntoModifications(deps, prev, changes));
+    setTimeout(() => setHasUnsavedChanges(true), 0);
+    const cells = changes.reduce((n, c) => n + c.cells.length, 0);
+    toast({
+      title: "Claude changes applied",
+      description: `${cells} cell(s) in ${changes.length} map(s). Review them, then save a version.`,
+    });
   };
 
   const openDtcCodes = () => {
@@ -5538,7 +5642,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       const headerName = response.headers.get("X-Mappack-Filename");
       const fileName = headerName
         ? decodeURIComponent(headerName)
-        : `Mappack ${projectData.project_name} ZedSuite.json`;
+        : `Mappack ${projectData.project_name} EDC Evolution.json`;
       const bytes = new Uint8Array(await blob.arrayBuffer());
       await saveBytesToFile(bytes, fileName);
 
@@ -6880,7 +6984,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
     );
   }
 
-  /** Une racine de l'arbre des maps : celle du détecteur ZedSuite, et,
+  /** Une racine de l'arbre des maps : celle du détecteur EDC Evolution, et,
    *  pour un projet WinOLS qui en apporte, celle de ses propres maps.
    *  Même rendu pour les deux ; seul le mappack de l'app porte le badge
    *  de complétude (les règles n'ont pas de sens sur une liste écrite à
@@ -7202,7 +7306,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             fenêtre sur macOS. */}
         {sidebarCollapsed && (
           <div className={`flex flex-col items-center gap-2 pt-3 flex-shrink-0 ${isMacOS() ? 'mt-10' : ''}`}>
-            <img src="/zedsuite-icon.svg" alt="ZedSuite" className="w-8 h-8 object-contain" />
+            <img src="/edc-evolution-icon.svg" alt="EDC Evolution" className="w-8 h-8 object-contain" />
             <button
               type="button"
               onClick={() => setSidebarCollapsed(false)}
@@ -7237,6 +7341,15 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                 className={`relative overflow-hidden rounded-lg backdrop-blur-md border w-9 h-9 flex items-center justify-center transition-all duration-300 hover:scale-105 hover:shadow-xl ${theme === 'light' ? 'bg-gradient-to-l from-blue-600 via-blue-500 to-sky-500 border-black/10 hover:shadow-blue-600/35' : 'bg-gradient-to-l from-blue-600/90 via-blue-500/90 to-sky-500/90 border-white/15 hover:shadow-blue-500/35'}`}
               >
                 <Gauge className="w-4 h-4" style={{ color: '#ffffff' }} />
+              </button>
+              <button
+                type="button"
+                onClick={openClaude}
+                disabled={!mappackUnlocked}
+                title="Claude"
+                className={`relative overflow-hidden rounded-lg backdrop-blur-md border w-9 h-9 flex items-center justify-center transition-all duration-300 ${!mappackUnlocked ? 'opacity-40 cursor-not-allowed' : 'hover:scale-105 hover:shadow-xl'} ${theme === 'light' ? 'bg-gradient-to-l from-violet-500 via-blue-500 to-cyan-500 border-black/10 hover:shadow-blue-600/35' : 'bg-gradient-to-l from-violet-500/90 via-blue-500/90 to-cyan-500/90 border-white/15 hover:shadow-blue-500/35'}`}
+              >
+                <Sparkles className="w-4 h-4" style={{ color: '#ffffff' }} />
               </button>
               <div className="relative" ref={toolsMenuCollapsedRef}>
                 <button
@@ -7282,7 +7395,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
           <div data-tauri-drag-region className="mb-4 flex items-center justify-center">
             <div data-tauri-drag-region className="relative inline-block">
               <div data-tauri-drag-region className="text-xl font-bold">
-                <span className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 bg-clip-text text-transparent">Zed</span><span style={{ color: getTextColor() }}>Suite</span>
+                <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 bg-clip-text text-transparent">EDC</span>{" "}<span style={{ color: getTextColor() }}>Evolution</span>
               </div>
             </div>
           </div>
@@ -7586,6 +7699,24 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
               </button>
               {toolsMenuOpen && renderToolsMenu('below')}
             </div>
+
+            {/* Assistant Claude — pleine largeur, mêmes règles de
+                déverrouillage que Solutions */}
+            <button
+              onClick={openClaude}
+              disabled={!mappackUnlocked}
+              className={`col-span-2 relative overflow-hidden rounded-xl backdrop-blur-md border px-4 py-2 flex items-center justify-center gap-2.5 transition-all duration-500 group ${
+                !mappackUnlocked ? 'opacity-40 cursor-not-allowed' : 'hover:scale-[1.02] hover:shadow-2xl'
+              } ${
+                theme === 'light'
+                  ? 'bg-gradient-to-l from-violet-500 via-blue-500 to-cyan-500 border-black/10 hover:shadow-blue-600/35'
+                  : 'bg-gradient-to-l from-violet-500/90 via-blue-500/90 to-cyan-500/90 border-white/15 hover:shadow-blue-500/35'
+              }`}
+            >
+              {mappackUnlocked && <div className="absolute inset-0 bg-gradient-to-l from-transparent via-white/20 to-transparent translate-x-full group-hover:-translate-x-full transition-transform duration-1000" />}
+              <Sparkles className="w-5 h-5" style={{ color: '#ffffff' }} />
+              <span className="font-medium text-sm whitespace-nowrap" style={{ color: '#ffffff' }}>Claude assistant</span>
+            </button>
           </div>
         </div>
 
@@ -7642,7 +7773,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
               </button>
             </div>
 
-            {/* Mappack du détecteur ZedSuite. Une racine vide n'est jamais
+            {/* Mappack du détecteur EDC Evolution. Une racine vide n'est jamais
                 affichée : un projet dont le calculateur n'est pas reconnu, ou
                 qui attend encore ses définitions de maps, ne montre que le
                 Hexdump et le bouton d'import. */}
@@ -8704,6 +8835,45 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             </div>
           </div>
         </div>
+      )}
+
+      {/* Proposition envoyée par Claude Code / l'app Claude */}
+      {mcpProposal && projectData && (
+        <McpProposalModal
+          key={mcpProposal.receivedAt}
+          theme={theme}
+          proposal={mcpProposal}
+          getDeps={getClaudeDeps}
+          onApply={(changes) => {
+            handleApplyClaudeChanges(changes);
+            setMcpProposal(null);
+          }}
+          onClose={() => setMcpProposal(null)}
+        />
+      )}
+
+      {/* Claude assistant */}
+      {isClaudeOpen && projectData && (
+        <ClaudeModal
+          theme={theme}
+          isClosing={isClaudeClosing}
+          getDeps={getClaudeDeps}
+          vehicle={{
+            ecuType: projectData.ecu_type,
+            brand: projectData.vehicle_brand,
+            model: projectData.vehicle_model,
+            engine: projectData.engine_type,
+            gearbox: projectData.transmission_type,
+            year: projectData.year,
+            power: projectData.power,
+            stage: projectData.stage,
+            notes: projectData.notes,
+            softwareVersion: projectData.software_version,
+            hardwareVersion: projectData.hardware_version,
+          }}
+          onApply={handleApplyClaudeChanges}
+          onClose={closeClaude}
+        />
       )}
 
       {/* Solutions Modal */}

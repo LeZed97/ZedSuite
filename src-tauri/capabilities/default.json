@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capabilities of the main ZedSuite window",
+  "description": "Capabilities of the main EDC Evolution window",
   "windows": ["main"],
   "permissions": [
     "core:default",

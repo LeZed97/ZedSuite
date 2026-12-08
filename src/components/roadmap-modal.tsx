@@ -93,10 +93,10 @@ export function RoadmapModal({ open, onClose, theme, language, version, labels }
       >
         <div className="flex items-center gap-3 mb-3">
           {/* Même icône que la fenêtre À propos */}
-          <img src="/zedsuite-icon.svg" alt="ZedSuite" className="w-10 h-10 object-contain" />
+          <img src="/edc-evolution-icon.svg" alt="EDC Evolution" className="w-10 h-10 object-contain" />
           <div className="min-w-0">
             <h3 className={`text-lg font-semibold leading-tight ${textMain}`}>{labels.title}</h3>
-            <p className={`text-xs ${textSoft}`}>{version ? `ZedSuite v${version}` : "ZedSuite"} — Open source, GPL-3.0</p>
+            <p className={`text-xs ${textSoft}`}>{version ? `EDC Evolution v${version}` : "EDC Evolution"} — Open source, GPL-3.0</p>
           </div>
         </div>
 
@@ -143,11 +143,7 @@ export function RoadmapModal({ open, onClose, theme, language, version, labels }
           </button>
           {/* Logo ZedPerf centré en bas, comme la fenêtre À propos :
               noir/rouge en thème clair, blanc/rouge en thème sombre */}
-          <img
-            src={light ? "/zedperf-light.png" : "/zedperf-dark.png"}
-            alt="ZedPerf"
-            className="absolute left-1/2 -translate-x-1/2 h-6 w-auto object-contain pointer-events-none select-none"
-          />
+          <span className="absolute left-1/2 -translate-x-1/2 text-xs pointer-events-none select-none opacity-60 flex items-center">Based on ZedSuite by ZedPerf</span>
           <Button
             size="sm"
             className="h-9 px-6 text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400"

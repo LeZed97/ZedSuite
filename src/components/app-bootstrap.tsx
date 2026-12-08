@@ -22,8 +22,13 @@ import {
   UPDATE_AVAILABLE_EVENT,
   type UpdateInfo,
 } from "@/lib/update";
+import { installMcpBridge } from "@/lib/claude/mcp-bridge";
 
 export function AppBootstrap() {
+  // Réponses aux appels d'outils de Claude Code / de l'app Claude (serveur MCP local)
+  useEffect(() => {
+    installMcpBridge();
+  }, []);
   const [showFirstRun, setShowFirstRun] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
 

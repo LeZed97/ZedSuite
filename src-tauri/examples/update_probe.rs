@@ -7,7 +7,7 @@
 //! Usage : cargo run --example update_probe -- <owner/repo> [version_courante] [x64|x86|macos|appimage|deb]
 
 use std::io::Write;
-use zedsuite_lib::update::{parse_version, pick_asset, UpdateTarget};
+use edc_evolution_lib::update::{parse_version, pick_asset, UpdateTarget};
 
 fn main() {
     tokio::runtime::Builder::new_current_thread()
@@ -70,7 +70,7 @@ fn self_test_pick_asset() {
 
 async fn run() {
     let args: Vec<String> = std::env::args().collect();
-    let repo = args.get(1).cloned().unwrap_or_else(|| "LeZed97/ZedSuite".to_string());
+    let repo = args.get(1).cloned().unwrap_or_else(|| "BugTraqPT-ori/EDC-Evolution".to_string());
     let current_version = args.get(2).cloned().unwrap_or_else(|| "1.0.0".to_string());
     // Simule la cible du client (défaut : celle de la compilation)
     let target = args

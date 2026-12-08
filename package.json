@@ -1,9 +1,9 @@
 {
-  "name": "zedsuite",
-  "version": "1.2.6",
+  "name": "edc-evolution",
+  "version": "1.1.0",
   "private": true,
   "license": "GPL-3.0-only",
-  "description": "ZedSuite - Open source ECU map editor (Bosch EDC15/EDC16), desktop app",
+  "description": "EDC Evolution (based on ZedSuite) - Open source ECU map editor (Bosch EDC15/EDC16), desktop app",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

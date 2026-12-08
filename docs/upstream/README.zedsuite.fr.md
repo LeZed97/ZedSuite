@@ -1,6 +1,6 @@
 # ZedSuite
 
-[English](README.md) · **Français**
+[English](README.zedsuite.md) · **Français**
 
 ![Platform](https://img.shields.io/badge/plateforme-Windows%20%7C%20macOS%20%7C%20Linux-0078d4) ![Engine](https://img.shields.io/badge/moteur%20de%20d%C3%A9tection-Rust-e6522c) ![License](https://img.shields.io/badge/licence-GPL--3.0-2ea44f) ![Downloads](https://img.shields.io/github/downloads/LeZed97/ZedSuite/total)
 
@@ -12,7 +12,7 @@ Les autres calculateurs s'ouvrent aussi, avec les définitions de maps que vous 
 
 Pas de compte, pas de cloud, pas de limites : tout est en local, vos fichiers ne quittent jamais votre ordinateur.
 
-![Éditeur ZedSuite](docs/screenshot.png)
+![Éditeur ZedSuite](../screenshot.png)
 
 ## 🚗 Calculateurs détectés automatiquement
 

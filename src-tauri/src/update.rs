@@ -8,17 +8,17 @@
 //
 // Publishing a release = create a GitHub release tagged `vX.Y.Z` with the
 // installers attached as assets:
-//  - Windows: `ZedSuite_X.Y.Z_x64-setup.exe` AND `ZedSuite_X.Y.Z_x86-setup.exe`
+//  - Windows: `EDC-Evolution_X.Y.Z_x64-setup.exe` AND `EDC-Evolution_X.Y.Z_x86-setup.exe`
 //    (32-bit). Upload the x64 one FIRST: the 1.0.0 x64 clients shipped with
 //    an arch-blind picker that takes the first *setup* .exe of the list.
 //    The updater downloads the asset matching its own architecture into the
 //    temp dir, launches it and exits the app.
-//  - macOS: `ZedSuite_X.Y.Z_macos-universal.dmg` for a first install and
-//    `ZedSuite_X.Y.Z_macos-universal.app.tar.gz` for the updater, which
+//  - macOS: `EDC-Evolution_X.Y.Z_macos-universal.dmg` for a first install and
+//    `EDC-Evolution_X.Y.Z_macos-universal.app.tar.gz` for the updater, which
 //    extracts the archive, swaps the `.app` in place and relaunches it (see
 //    the `macos` module below).
-//  - Linux: `ZedSuite_X.Y.Z_linux-x86_64.AppImage` and
-//    `ZedSuite_X.Y.Z_linux-amd64.deb`. An AppImage replaces its own file and
+//  - Linux: `EDC-Evolution_X.Y.Z_linux-x86_64.AppImage` and
+//    `EDC-Evolution_X.Y.Z_linux-amd64.deb`. An AppImage replaces its own file and
 //    relaunches; a `.deb` install hands the new package to apt through the
 //    system password prompt (pkexec), then relaunches (see the `linux`
 //    module below).
@@ -27,7 +27,7 @@ use serde::Serialize;
 use std::io::Write;
 use tauri::Emitter;
 
-const GITHUB_REPO: &str = "LeZed97/ZedSuite";
+const GITHUB_REPO: &str = "BugTraqPT-ori/EDC-Evolution";
 
 /// The installer URL comes from the webview: only an asset of a release of
 /// GITHUB_REPO is accepted (the `browser_download_url` that
@@ -268,7 +268,7 @@ fn http_client() -> Result<reqwest::Client, String> {
 /// traductions ROADMAP.<fr|es|it|de>.md, lues sur GitHub (branche master)
 /// pour être à jour sans nouvelle version ; copies embarquées à la
 /// compilation en repli hors ligne. Affichée dans la langue de l'app.
-const ROADMAP_RAW_BASE: &str = "https://raw.githubusercontent.com/LeZed97/ZedSuite/master/";
+const ROADMAP_RAW_BASE: &str = "https://raw.githubusercontent.com/BugTraqPT-ori/EDC-Evolution/master/";
 
 fn roadmap_file_name(lang: &str) -> &'static str {
     match lang.to_ascii_lowercase().as_str() {
@@ -309,7 +309,7 @@ async fn fetch_roadmap_online(lang: &str) -> Result<String, String> {
     let url = format!("{ROADMAP_RAW_BASE}{}", roadmap_file_name(lang));
     let res = client
         .get(&url)
-        .header("User-Agent", "ZedSuite")
+        .header("User-Agent", "EDC Evolution")
         .send()
         .await
         .map_err(|e| format!("network: {e}"))?
@@ -340,7 +340,7 @@ pub async fn check_for_update(app: tauri::AppHandle) -> Result<UpdateInfo, Strin
     let url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases/latest");
     let res = http_client()?
         .get(&url)
-        .header("User-Agent", "ZedSuite-Updater")
+        .header("User-Agent", "EDC-Evolution-Updater")
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
@@ -409,7 +409,7 @@ pub async fn download_and_install_update(
 ) -> Result<(), String> {
     if !is_release_asset_url(&url) {
         log::warn!("[update] refused installer URL: {url}");
-        return Err("download: URL is not a ZedSuite release asset".to_string());
+        return Err("download: URL is not an EDC Evolution release asset".to_string());
     }
     // Avant tout téléchargement : l'app doit tourner depuis un dossier où
     // elle peut se remplacer (pas depuis l'image disque ni un dossier
@@ -423,7 +423,7 @@ pub async fn download_and_install_update(
 
     let mut res = http_client()?
         .get(&url)
-        .header("User-Agent", "ZedSuite-Updater")
+        .header("User-Agent", "EDC-Evolution-Updater")
         .send()
         .await
         .map_err(|e| format!("download: {e}"))?;
@@ -440,9 +440,9 @@ pub async fn download_and_install_update(
     let file_name = plan.download_name(&safe_version);
     #[cfg(not(target_os = "linux"))]
     let file_name = if cfg!(target_os = "macos") {
-        format!("ZedSuite-update-{safe_version}.app.tar.gz")
+        format!("EDC-Evolution-update-{safe_version}.app.tar.gz")
     } else {
-        format!("ZedSuite-setup-{safe_version}.exe")
+        format!("EDC-Evolution-setup-{safe_version}.exe")
     };
     let path = std::env::temp_dir().join(file_name);
 
@@ -517,7 +517,7 @@ pub async fn download_and_install_update(
 /// macOS side of the updater: an app is a `.app` folder, there is no
 /// installer. The archive published with each release is extracted next to
 /// the running bundle (same volume, so the swap is a rename), checked, then
-/// swapped in; the previous bundle is kept as `.ZedSuite-previous.app` until
+/// swapped in; the previous bundle is kept as `.EDC-Evolution-previous.app` until
 /// the new one has been reopened. Files written by the app itself carry no
 /// quarantine flag, so Gatekeeper does not step in on the relaunch — the
 /// "Open anyway" step exists only for the first manual install.
@@ -527,9 +527,9 @@ pub mod macos {
     use std::process::{Command, Stdio};
 
     /// Name of the app bundle inside the archive and in Applications.
-    pub const BUNDLE_NAME: &str = "ZedSuite.app";
-    const STAGING_DIR: &str = ".ZedSuite-update";
-    const BACKUP_DIR: &str = ".ZedSuite-previous.app";
+    pub const BUNDLE_NAME: &str = "EDC Evolution.app";
+    const STAGING_DIR: &str = ".EDC-Evolution-update";
+    const BACKUP_DIR: &str = ".EDC-Evolution-previous.app";
 
     /// Surfaced to the frontend as `macos:<code>` and translated there.
     #[derive(Debug)]
@@ -651,7 +651,7 @@ pub mod macos {
 
         // 3. Sanity: the binary is there and Info.plist carries the version
         //    the dialog announced.
-        let exe = new_app.join("Contents").join("MacOS").join("ZedSuite");
+        let exe = new_app.join("Contents").join("MacOS").join("EDC Evolution");
         if !exe.is_file() {
             let _ = std::fs::remove_dir_all(&staging);
             return Err(InstallError::InstallFailed(
@@ -758,7 +758,7 @@ pub mod linux {
     pub enum InstallKind {
         /// Path of the running AppImage file.
         AppImage(PathBuf),
-        /// Binary installed by the package (`/usr/bin/zedsuite`).
+        /// Binary installed by the package (`/usr/bin/edc-evolution`).
         Deb(PathBuf),
     }
 
@@ -828,9 +828,9 @@ pub mod linux {
         /// Temp file name of the download.
         pub fn download_name(&self, version: &str) -> String {
             if self.is_deb() {
-                format!("ZedSuite-update-{version}.deb")
+                format!("EDC-Evolution-update-{version}.deb")
             } else {
-                format!("ZedSuite-update-{version}.AppImage")
+                format!("EDC-Evolution-update-{version}.AppImage")
             }
         }
     }
@@ -857,7 +857,7 @@ pub mod linux {
     /// Writable = a file can be created there (permissions AND read-only
     /// mounts, which a metadata check would not see).
     pub fn dir_writable(dir: &Path) -> bool {
-        let probe = dir.join(format!(".zedsuite-update-probe-{}", std::process::id()));
+        let probe = dir.join(format!(".edc-evolution-update-probe-{}", std::process::id()));
         match std::fs::File::create(&probe) {
             Ok(_) => {
                 let _ = std::fs::remove_file(&probe);
@@ -986,21 +986,21 @@ mod url_check_tests {
     #[test]
     fn accepts_release_assets_of_the_repo() {
         assert!(is_release_asset_url(
-            "https://github.com/LeZed97/ZedSuite/releases/download/v1.2.5/ZedSuite_1.2.5_x64-setup.exe"
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1.2.5/EDC-Evolution_1.2.5_x64-setup.exe"
         ));
         assert!(is_release_asset_url(
-            "https://github.com/LeZed97/ZedSuite/releases/download/1.3.0/ZedSuite.app.tar.gz"
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/1.3.0/EDC-Evolution.app.tar.gz"
         ));
         // Real assets of the v1.2.5 release
         for name in [
-            "ZedSuite_1.2.5_linux-amd64.deb",
-            "ZedSuite_1.2.5_linux-x86_64.AppImage",
-            "ZedSuite_1.2.5_macos-universal.app.tar.gz",
-            "ZedSuite_1.2.5_macos-universal.dmg",
-            "ZedSuite_1.2.5_x64-setup.exe",
-            "ZedSuite_1.2.5_x86-setup.exe",
+            "EDC-Evolution_1.2.5_linux-amd64.deb",
+            "EDC-Evolution_1.2.5_linux-x86_64.AppImage",
+            "EDC-Evolution_1.2.5_macos-universal.app.tar.gz",
+            "EDC-Evolution_1.2.5_macos-universal.dmg",
+            "EDC-Evolution_1.2.5_x64-setup.exe",
+            "EDC-Evolution_1.2.5_x86-setup.exe",
         ] {
-            let url = format!("https://github.com/LeZed97/ZedSuite/releases/download/v1.2.5/{name}");
+            let url = format!("https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1.2.5/{name}");
             assert!(is_release_asset_url(&url), "refused: {url}");
         }
     }
@@ -1008,18 +1008,18 @@ mod url_check_tests {
     #[test]
     fn refuses_anything_else() {
         for url in [
-            "http://github.com/LeZed97/ZedSuite/releases/download/v1/a.exe",
+            "http://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1/a.exe",
             "https://github.com/Other/ZedSuite/releases/download/v1/a.exe",
-            "https://github.com/LeZed97/ZedSuiteX/releases/download/v1/a.exe",
-            "https://evil.example/LeZed97/ZedSuite/releases/download/v1/a.exe",
-            "https://github.com.evil.example/LeZed97/ZedSuite/releases/download/v1/a.exe",
-            "https://github.com/LeZed97/ZedSuite/releases/download/v1/../../x/a.exe",
-            "https://github.com/LeZed97/ZedSuite/releases/download/v1/sub/a.exe",
-            "https://github.com/LeZed97/ZedSuite/releases/download/v1/",
-            "https://github.com/LeZed97/ZedSuite/releases/download//a.exe",
-            "https://github.com/LeZed97/ZedSuite/releases/download/v1/a.exe?x=1",
-            "https://github.com/LeZed97/ZedSuite/releases/download/v1/a%2F..exe",
-            "https://github.com/LeZed97/ZedSuite/archive/refs/heads/master.zip",
+            "https://github.com/BugTraqPT-ori/EDC-EvolutionX/releases/download/v1/a.exe",
+            "https://evil.example/BugTraqPT-ori/EDC-Evolution/releases/download/v1/a.exe",
+            "https://github.com.evil.example/BugTraqPT-ori/EDC-Evolution/releases/download/v1/a.exe",
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1/../../x/a.exe",
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1/sub/a.exe",
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1/",
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download//a.exe",
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1/a.exe?x=1",
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/releases/download/v1/a%2F..exe",
+            "https://github.com/BugTraqPT-ori/EDC-Evolution/archive/refs/heads/master.zip",
             "",
         ] {
             assert!(!is_release_asset_url(url), "accepted: {url}");
