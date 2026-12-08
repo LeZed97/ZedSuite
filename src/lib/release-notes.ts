@@ -1,6 +1,6 @@
 // Notes de version de GitHub, découpées pour la fenêtre de mise à jour.
 // Le corps d'une release est écrit en Markdown léger : une ligne de titre
-// « ZedSuite 1.2.6 », des sections en gras seules sur leur ligne
+// « EDC Evolution 1.2.6 », des sections en gras seules sur leur ligne
 // (« **Editor** »), des puces « - … » avec du gras, du code et des numéros
 // d'issue (#56), et parfois une règle « --- » qui sépare le reste. La fenêtre
 // affichait tout cela brut dans un <pre>. Ici on en fait des blocs simples.
@@ -16,7 +16,7 @@ export type NoteBlock =
   | { kind: "item"; inlines: NoteInline[] }
   | { kind: "paragraph"; inlines: NoteInline[] };
 
-export const ZEDSUITE_ISSUE_URL = "https://github.com/LeZed97/ZedSuite/issues/";
+export const ZEDSUITE_ISSUE_URL = "https://github.com/BugTraqPT-ori/EDC-Evolution/issues/";
 
 /** Gras, code et numéros d'issue d'une ligne. */
 export function parseNoteInlines(text: string): NoteInline[] {
@@ -36,7 +36,7 @@ export function parseNoteInlines(text: string): NoteInline[] {
 }
 
 /**
- * Blocs d'une note de version. La ligne de titre « ZedSuite x.y.z » est
+ * Blocs d'une note de version. La ligne de titre « EDC Evolution x.y.z » est
  * laissée de côté (la fenêtre affiche déjà le numéro), tout ce qui suit une
  * règle « --- » aussi (résumé dans une autre langue, liens de téléchargement).
  */
@@ -56,7 +56,7 @@ export function parseReleaseNotes(body: string): NoteBlock[] {
       continue;
     }
     if (/^-{3,}$|^\*{3,}$/.test(line)) break;
-    if (blocks.length === 0 && paragraph.length === 0 && /^(#+\s*)?ZedSuite\s+\d/i.test(line)) continue;
+    if (blocks.length === 0 && paragraph.length === 0 && /^(#+\s*)?EDC Evolution\s+\d/i.test(line)) continue;
     const heading = line.match(/^(?:#{1,6}\s+(.+)|\*\*([^*]+)\*\*:?)$/);
     if (heading) {
       flush();

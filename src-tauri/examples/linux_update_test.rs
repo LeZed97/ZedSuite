@@ -10,7 +10,7 @@
 #[cfg(target_os = "linux")]
 fn main() {
     use std::os::unix::fs::PermissionsExt;
-    use zedsuite_lib::update::linux::{backup_path, dir_writable, replace_appimage, InstallError};
+    use edc_evolution_lib::update::linux::{backup_path, dir_writable, replace_appimage, InstallError};
 
     let dir = std::env::temp_dir().join(format!("zedsuite-linux-update-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");

@@ -3,7 +3,7 @@
 // l'app (repli sur la copie embarquée à la compilation hors ligne).
 import { invoke } from "@tauri-apps/api/core";
 
-export const ZEDSUITE_ROADMAP_URL = "https://github.com/LeZed97/ZedSuite/blob/master/ROADMAP.md";
+export const ZEDSUITE_ROADMAP_URL = "https://github.com/BugTraqPT-ori/EDC-Evolution/blob/master/ROADMAP.md";
 
 export interface RoadmapContent {
   markdown: string;

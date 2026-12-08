@@ -158,7 +158,7 @@ export function UpdateDialog({ info, onClose, onSkip }: UpdateDialogProps) {
               onClick={() => void openExternal(ZEDSUITE_RELEASES_URL)}
               className="underline underline-offset-2 text-slate-200 hover:text-white"
             >
-              github.com/LeZed97/ZedSuite/releases
+              github.com/BugTraqPT-ori/EDC-Evolution/releases
             </button>
           </p>
           {downloading && (

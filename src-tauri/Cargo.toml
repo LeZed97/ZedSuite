@@ -1,14 +1,14 @@
 [package]
-name = "zedsuite"
+name = "edc-evolution"
 version = "1.2.6"
 edition = "2021"
-description = "ZedSuite - Open source ECU map editor (Bosch EDC15/EDC16)"
-authors = ["ZedSuite contributors"]
+description = "EDC Evolution - Open source ECU map editor (Bosch EDC15/EDC16)"
+authors = ["EDC Evolution contributors", "ZedSuite contributors"]
 license = "GPL-3.0-only"
-repository = "https://github.com/LeZed97/ZedSuite"
+repository = "https://github.com/BugTraqPT-ori/EDC-Evolution"
 
 [lib]
-name = "zedsuite_lib"
+name = "edc_evolution_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

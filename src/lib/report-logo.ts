@@ -1,5 +1,5 @@
 // Logo personnalisé des feuilles de banc (PDF du dyno virtuel) : l'image
-// choisie par l'utilisateur dans les Paramètres remplace le logo « ZedSuite »
+// choisie par l'utilisateur dans les Paramètres remplace le logo « EDC Evolution »
 // de l'en-tête. Même mécanique que le fond d'écran personnalisé
 // (lib/custom-wallpaper) : image réduite côté client, stockée en data URL
 // dans le localStorage, événement fenêtre pour les pages ouvertes.

@@ -19,7 +19,7 @@ fn main() {
     let data = fs::read(path).expect("lecture du fichier");
     eprintln!("fichier: {} ({} octets)", path, data.len());
 
-    let ident = zedsuite_lib::detector::ECUIdentifier::identify(&data);
+    let ident = edc_evolution_lib::detector::ECUIdentifier::identify(&data);
     eprintln!(
         "identification: {:?} {:?} (confiance {:.0}%)",
         ident.manufacturer,
@@ -27,7 +27,7 @@ fn main() {
         ident.confidence * 100.0
     );
 
-    let detector = zedsuite_lib::detector::MapDetector::new();
+    let detector = edc_evolution_lib::detector::MapDetector::new();
     let maps = detector.detect_maps_with_options(&data, forced, false);
     eprintln!("maps détectées: {}", maps.len());
 
@@ -35,9 +35,9 @@ fn main() {
         .iter()
         .map(|m| {
             let (cols, rows) = match &m.dimensions {
-                zedsuite_lib::models::MapDimensions::OneDimensional { length } => (*length, 1usize),
-                zedsuite_lib::models::MapDimensions::TwoDimensional { rows, cols } => (*cols, *rows),
-                zedsuite_lib::models::MapDimensions::ThreeDimensional { x, y, .. } => (*x, *y),
+                edc_evolution_lib::models::MapDimensions::OneDimensional { length } => (*length, 1usize),
+                edc_evolution_lib::models::MapDimensions::TwoDimensional { rows, cols } => (*cols, *rows),
+                edc_evolution_lib::models::MapDimensions::ThreeDimensional { x, y, .. } => (*x, *y),
             };
             serde_json::json!({
                 "name": m.name,

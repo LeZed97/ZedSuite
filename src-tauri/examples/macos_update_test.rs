@@ -11,7 +11,7 @@
 #[cfg(target_os = "macos")]
 fn main() {
     use std::path::{Path, PathBuf};
-    use zedsuite_lib::update::macos::{
+    use edc_evolution_lib::update::macos::{
         bundle_of, install_from_archive, relaunch_after_exit, InstallError,
     };
 
@@ -49,7 +49,7 @@ fn main() {
     let bundle = PathBuf::from(&args[2]);
     let version = args[3].trim_start_matches(['v', 'V']).to_string();
     let pid = args.get(4).and_then(|p| p.parse::<u32>().ok());
-    let binary = bundle.join("Contents").join("MacOS").join("ZedSuite");
+    let binary = bundle.join("Contents").join("MacOS").join("EDC Evolution");
 
     // An archive of another version must be refused and leave the bundle as it is
     match install_from_archive(&archive, &bundle, "0.0.0-not-this-one") {

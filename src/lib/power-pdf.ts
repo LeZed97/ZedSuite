@@ -44,7 +44,7 @@ export interface PowerPdfData {
   locale?: string; // "fr-FR" / "en-GB" — suit la langue de l'application
   theme?: PdfTheme; // choisi à l'export (défaut : sombre, style de l'app)
   companyName?: string; // entreprise de reprogrammation (réglages)
-  logoDataUrl?: string; // logo personnalisé (réglages) — remplace « ZedSuite » en en-tête
+  logoDataUrl?: string; // logo personnalisé (réglages) — remplace « EDC Evolution » en en-tête
   tunerLabel: string; // « Tuner » / « Mappeur » — affiché même sans nom
 }
 
@@ -173,8 +173,8 @@ export async function exportPowerPdf(
 
   let y = 16;
 
-  // ── En-tête : logo « ZedSuite » comme dans l'éditeur (« Zed » en
-  // dégradé red-600 → red-500 → orange-500, « Suite » en blanc/encre) —
+  // ── En-tête : logo « EDC Evolution » comme dans l'éditeur (« EDC » en
+  // dégradé cyan → bleu → violet, « Evolution » en blanc/encre) —
   // le nom de l'entreprise s'affiche plus bas, sur la ligne client.
   // Si l'utilisateur a choisi un logo dans les Paramètres, son image
   // prend la place du texte : même coin, même hauteur que les lettres
@@ -182,9 +182,9 @@ export async function exportPowerPdf(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(21);
   const LOGO_STOPS: Array<[number, number, number]> = [
-    [220, 38, 38], // red-600
-    [239, 68, 68], // red-500
-    [249, 115, 22], // orange-500
+    [34, 211, 238], // cyan-400
+    [59, 130, 246], // blue-500
+    [139, 92, 246], // violet-500
   ];
   let customLogoDrawn = false;
   if (data.logoDataUrl) {
@@ -196,7 +196,7 @@ export async function exportPowerPdf(
         const k = Math.min(LOGO_BOX_W / props.width, LOGO_BOX_H / props.height);
         const lw = props.width * k;
         const lh = props.height * k;
-        // centré verticalement sur la zone qu'occupent les lettres « ZedSuite »
+        // centré verticalement sur la zone qu'occupent les lettres « EDC Evolution »
         const LOGO_TEXT_CENTER_Y = y - 1.2;
         doc.addImage(data.logoDataUrl, MARGIN, LOGO_TEXT_CENTER_Y - lh / 2, lw, lh);
         customLogoDrawn = true;
@@ -207,13 +207,13 @@ export async function exportPowerPdf(
   }
   if (!customLogoDrawn) {
     let lx0 = MARGIN;
-    "Zed".split("").forEach((ch, i) => {
+    "EDC".split("").forEach((ch, i) => {
       doc.setTextColor(...LOGO_STOPS[Math.min(i, LOGO_STOPS.length - 1)]);
       doc.text(ch, lx0, y + 1.5);
       lx0 += doc.getTextWidth(ch);
     });
     doc.setTextColor(...INK);
-    doc.text("Suite", lx0, y + 1.5);
+    doc.text(" Evolution", lx0, y + 1.5);
   }
 
   doc.setTextColor(...INK);

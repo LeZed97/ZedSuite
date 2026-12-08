@@ -112,7 +112,7 @@ export async function extractOlsVersion(fileDataBase64: string, versionIndex: nu
 /**
  * Les maps définies dans un projet WinOLS (.ols), dans la forme d'un résultat
  * de détection : c'est ce qu'un projet d'un calculateur sans détecteur
- * ZedSuite affiche dans l'éditeur.
+ * EDC Evolution affiche dans l'éditeur.
  */
 export async function extractOlsMaps(fileDataBase64: string): Promise<DetectionResults> {
   return invoke<DetectionResults>("extract_ols_maps", { fileDataBase64 });
@@ -131,7 +131,7 @@ export interface ImportedDefinitions {
 
 /**
  * Lit un fichier de définitions de maps apporté par l'utilisateur — un .xdf
- * TunerPro ou un mappack JSON — pour un binaire que le détecteur ZedSuite ne
+ * TunerPro ou un mappack JSON — pour un binaire que le détecteur EDC Evolution ne
  * reconnaît pas. Le format est reconnu au contenu, pas à l'extension.
  * `romSize` est la taille du binaire du projet : une définition qui pointe
  * en dehors est écartée.

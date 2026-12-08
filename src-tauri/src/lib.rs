@@ -1,7 +1,8 @@
-// ZedSuite desktop application
+// EDC Evolution desktop application (based on ZedSuite)
 // The detection engine lives in `detector/` (one module per ECU manufacturer);
 // `commands.rs` exposes it to the frontend through Tauri IPC commands.
 
+pub mod claude;
 pub mod commands;
 pub mod detector;
 pub mod mappack_import;
@@ -97,7 +98,8 @@ pub fn run() {
             update::check_for_update,
             update::fetch_roadmap,
             update::download_and_install_update,
+            claude::claude_messages,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running ZedSuite");
+        .expect("error while running EDC Evolution");
 }

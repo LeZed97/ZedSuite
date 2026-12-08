@@ -6,7 +6,7 @@ use std::env;
 use std::fs;
 
 use base64::Engine;
-use zedsuite_lib::commands::{detect_maps, DetectMapsArgs};
+use edc_evolution_lib::commands::{detect_maps, DetectMapsArgs};
 
 fn main() {
     let _ = env_logger::try_init();
@@ -17,7 +17,7 @@ fn main() {
     }
     let path = &args[1];
     let data = fs::read(path).expect("lecture du fichier");
-    let ident = zedsuite_lib::detector::ECUIdentifier::identify(&data);
+    let ident = edc_evolution_lib::detector::ECUIdentifier::identify(&data);
     let ecu_type = Some(
         args.get(2)
             .cloned()

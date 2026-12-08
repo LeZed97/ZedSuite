@@ -860,7 +860,7 @@ function DashboardContent() {
               {/* Même wordmark que l'éditeur : « Zed » en dégradé + BETA */}
               <div data-tauri-drag-region className="relative inline-block select-none">
                 <h1 data-tauri-drag-region className="text-xl font-bold">
-                  <span className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 bg-clip-text text-transparent">Zed</span><span className={isLight ? 'text-slate-900' : 'text-white'}>Suite</span>
+                  <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 bg-clip-text text-transparent">EDC</span>{" "}<span className={isLight ? 'text-slate-900' : 'text-white'}>Evolution</span>
                 </h1>
               </div>
             </div>
@@ -1317,10 +1317,10 @@ function DashboardContent() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 mb-4">
-              <img src="/zedsuite-icon.svg" alt="ZedSuite" className="w-10 h-10 object-contain" />
+              <img src="/edc-evolution-icon.svg" alt="EDC Evolution" className="w-10 h-10 object-contain" />
               <div>
-                <h3 className={`text-lg font-semibold leading-tight ${theme === "light" ? "text-slate-900" : "text-white"}`}>ZedSuite</h3>
-                <p className={`text-xs ${theme === "light" ? "text-slate-500" : "text-slate-400"}`}>{appVersion ? `v${appVersion}` : 'ZedSuite'} — Open source, GPL-3.0</p>
+                <h3 className={`text-lg font-semibold leading-tight ${theme === "light" ? "text-slate-900" : "text-white"}`}>EDC Evolution</h3>
+                <p className={`text-xs ${theme === "light" ? "text-slate-500" : "text-slate-400"}`}>{appVersion ? `v${appVersion}` : 'EDC Evolution'} — Open source, GPL-3.0</p>
               </div>
             </div>
             <p className={`text-sm mb-4 ${theme === "light" ? "text-slate-700" : "text-white/80"}`}>{t.appInfo.intro}</p>
@@ -1343,21 +1343,17 @@ function DashboardContent() {
               {/* Liste complète des mises à jour, avec le détail de chacune (sur demande) */}
               <p className={`text-sm mt-2 ${theme === "light" ? "text-slate-600" : "text-white/60"}`}>
                 {t.updateDialog.allReleases}{" "}
-                <button type="button" onClick={() => void openExternal(ZEDSUITE_RELEASES_URL)} className={`underline underline-offset-2 ${theme === "light" ? "text-slate-800 hover:text-black" : "text-white/80 hover:text-white"}`}>github.com/LeZed97/ZedSuite/releases</button>
+                <button type="button" onClick={() => void openExternal(ZEDSUITE_RELEASES_URL)} className={`underline underline-offset-2 ${theme === "light" ? "text-slate-800 hover:text-black" : "text-white/80 hover:text-white"}`}>github.com/BugTraqPT-ori/EDC-Evolution/releases</button>
               </p>
             </div>
             <div className={`text-sm mb-5 ${theme === "light" ? "text-slate-600" : "text-white/60"}`}>
               <p className={`font-semibold mb-1 ${theme === "light" ? "text-slate-900" : "text-white"}`}>{t.appInfo.feedbackTitle}</p>
               <p>{t.appInfo.feedbackText}</p>
-              <p className="mt-1.5">Source code: <button type="button" onClick={() => void openExternal(ZEDSUITE_REPO_URL)} className={`underline underline-offset-2 ${theme === "light" ? "text-slate-800 hover:text-black" : "text-white/80 hover:text-white"}`}>github.com/LeZed97/ZedSuite</button></p>
+              <p className="mt-1.5">Source code: <button type="button" onClick={() => void openExternal(ZEDSUITE_REPO_URL)} className={`underline underline-offset-2 ${theme === "light" ? "text-slate-800 hover:text-black" : "text-white/80 hover:text-white"}`}>github.com/BugTraqPT-ori/EDC-Evolution</button></p>
             </div>
             <div className="relative flex justify-end items-center">
               {/* Logo ZedPerf centré en bas — noir/rouge en clair, blanc/rouge en sombre */}
-              <img
-                src={theme === "light" ? "/zedperf-light.png" : "/zedperf-dark.png"}
-                alt="ZedPerf"
-                className="absolute left-1/2 -translate-x-1/2 h-6 w-auto object-contain pointer-events-none select-none"
-              />
+              <span className="absolute left-1/2 -translate-x-1/2 text-xs pointer-events-none select-none opacity-60 flex items-center">Based on ZedSuite by ZedPerf</span>
               <Button
                 size="sm"
                 className="h-9 px-6 text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400"

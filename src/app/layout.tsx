@@ -19,7 +19,7 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "ZedSuite",
+  title: "EDC Evolution",
   description: "Open source ECU map editor (Bosch EDC15/EDC16)",
 };
 

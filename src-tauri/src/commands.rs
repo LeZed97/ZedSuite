@@ -726,13 +726,15 @@ pub async fn save_binary_file(
     }
 }
 
-/// Open a ZedSuite page in the default browser (releases list, source, roadmap,
+/// Open a project page in the default browser (releases list, source, roadmap,
 /// forum thread). Only a few known prefixes are accepted.
 #[tauri::command]
 pub fn open_external_url(url: String) -> Result<(), String> {
     // Dépôt ZedSuite, fil du forum et site ZedPerf (liens de la feuille de route)
-    const ALLOWED_PREFIXES: [&str; 4] = [
+    const ALLOWED_PREFIXES: [&str; 6] = [
+        "https://github.com/BugTraqPT-ori/EDC-Evolution",
         "https://github.com/LeZed97/ZedSuite",
+        "https://console.anthropic.com",
         "https://www.ecuconnections.com/forum/",
         "https://zedperf.com",
         "https://linktr.ee/zedperf",
