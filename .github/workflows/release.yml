@@ -1,0 +1,179 @@
+# Builds the EDC Evolution installers and attaches them to a GitHub release.
+#
+#   - Push a tag vX.Y.Z  -> builds everything and PUBLISHES release vX.Y.Z
+#   - Run manually       -> builds everything into a DRAFT release, to check
+#                           the installers before publishing
+#
+# Asset names follow what the in-app updater and install-macos.sh expect:
+#   EDC-Evolution_X.Y.Z_x64-setup.exe        Windows 64-bit installer
+#   EDC-Evolution_X.Y.Z_x86-setup.exe        Windows 32-bit installer
+#   EDC-Evolution_X.Y.Z_linux-amd64.deb      Debian / Ubuntu package
+#   EDC-Evolution_X.Y.Z_linux-x86_64.AppImage
+#   EDC-Evolution_X.Y.Z_macos-universal.dmg  macOS (Apple Silicon + Intel)
+#   EDC-Evolution_X.Y.Z_macos-universal.app.tar.gz  (used by the updater)
+#
+# The version comes from src-tauri/tauri.conf.json. A pushed tag must match it.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          VERSION=$(jq -r .version src-tauri/tauri.conf.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match tauri.conf.json version $VERSION"
+            exit 1
+          fi
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            args: --target x86_64-pc-windows-msvc
+          - name: windows-x86
+            os: windows-latest
+            target: i686-pc-windows-msvc
+            args: --target i686-pc-windows-msvc
+          - name: linux
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            args: --target x86_64-unknown-linux-gnu
+          - name: macos
+            os: macos-latest
+            target: universal-apple-darwin
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf libssl-dev libfuse2 file
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target == 'universal-apple-darwin' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.name }}
+
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Build app
+        run: npx tauri build ${{ matrix.args }}
+
+      - name: Collect installers
+        shell: bash
+        run: |
+          set -euo pipefail
+          B="src-tauri/target/${{ matrix.target }}/release/bundle"
+          N="EDC-Evolution_${VERSION}"
+          mkdir -p dist
+          case "${{ matrix.name }}" in
+            windows-x64) cp "$B"/nsis/*-setup.exe "dist/${N}_x64-setup.exe" ;;
+            windows-x86) cp "$B"/nsis/*-setup.exe "dist/${N}_x86-setup.exe" ;;
+            linux)
+              cp "$B"/deb/*.deb "dist/${N}_linux-amd64.deb"
+              cp "$B"/appimage/*.AppImage "dist/${N}_linux-x86_64.AppImage"
+              ;;
+            macos)
+              cp "$B"/dmg/*.dmg "dist/${N}_macos-universal.dmg"
+              tar -czf "dist/${N}_macos-universal.app.tar.gz" -C "$B/macos" "EDC Evolution.app"
+              ;;
+          esac
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create release
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          N="EDC-Evolution_${VERSION}"
+          cat > notes.md <<EOF
+          EDC Evolution ${VERSION}
+
+          **Downloads**
+          - Windows: \`${N}_x64-setup.exe\` (64-bit) or \`${N}_x86-setup.exe\` (32-bit)
+          - Linux: \`${N}_linux-amd64.deb\` (Debian/Ubuntu) or \`${N}_linux-x86_64.AppImage\`
+          - macOS 12+ (Apple Silicon and Intel): \`${N}_macos-universal.dmg\`
+
+          macOS builds are not notarized. After dragging the app to Applications, open it once with right-click → Open, or install from Terminal:
+          \`curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/master/install-macos.sh | sh\`
+
+          EDC Evolution is based on [ZedSuite](https://github.com/LeZed97/ZedSuite) by ZedPerf (GPL-3.0) and is not affiliated with ZedPerf.
+          EOF
+
+          FLAGS=""
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then FLAGS="--draft"; fi
+
+          # Replace an earlier draft of the same version, never a published release.
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null | grep -q true; then
+            gh release delete "$TAG" -R "$GITHUB_REPOSITORY" --yes
+          fi
+
+          # The x64 installer is uploaded first: older updaters take the first setup .exe.
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" $FLAGS \
+            --target "$GITHUB_SHA" \
+            --title "EDC Evolution ${VERSION}" \
+            --notes-file notes.md \
+            "dist/${N}_x64-setup.exe" \
+            "dist/${N}_x86-setup.exe" \
+            "dist/${N}_linux-amd64.deb" \
+            "dist/${N}_linux-x86_64.AppImage" \
+            "dist/${N}_macos-universal.dmg" \
+            "dist/${N}_macos-universal.app.tar.gz"
