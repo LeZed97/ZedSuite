@@ -3,13 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Bell, LayoutDashboard, Check, RefreshCw } from "lucide-react";
+import { ArrowLeft, Check, RefreshCw } from "lucide-react";
 import { useI18n } from "@/contexts/i18n-context";
 import { useSettings, type UserSettings } from "@/contexts/settings-context";
 import { ThemeProvider, useTheme, type Theme } from "@/contexts/theme-context";
 import { MacTitlebarSpacer, WindowControls } from "@/components/window-controls";
 import { StyledSelect } from "@/components/styled-select";
-import ZedGradientDefs from "@/components/zed-gradient-defs";
 import { DashboardBackground, useDashboardWallpaper } from "@/components/dashboard-background";
 import {
   checkForUpdate,
@@ -103,16 +102,14 @@ function SettingsContent() {
     }
   };
 
-  const panelStyle = isLight
-    ? { backgroundColor: "rgba(255,255,255,0.75)" }
-    : { backgroundColor: "rgba(22,25,34,0.55)" };
-  const panelBorder = isLight ? "border-black/[0.08]" : "border-white/[0.08]";
-  const titleColor = isLight ? "text-slate-900" : "text-white";
-  const labelColor = isLight ? "text-slate-900" : "text-white";
-  const descColor = isLight ? "text-slate-500" : "text-slate-400";
-  const cardBg = isLight
-    ? { backgroundColor: "rgba(0,0,0,0.05)" }
-    : { backgroundColor: "rgba(142,142,142,0.13)" };
+  const borderCls = isLight ? "border-black/[0.08]" : "border-white/[0.08]";
+  const dividerCls = isLight ? "divide-black/[0.07]" : "divide-white/[0.07]";
+  const titleColor = isLight ? "text-slate-900" : "text-[#f1f3f5]";
+  const labelColor = isLight ? "text-slate-900" : "text-[#e5e7eb]";
+  const descColor = isLight ? "text-slate-500" : "text-[#8b93a2]";
+  const controlBg = isLight
+    ? "bg-white border-black/[0.12] text-[#111827] hover:bg-black/[0.03]"
+    : "bg-white/[0.03] border-white/[0.10] text-[#e5e7eb] hover:bg-white/[0.07]";
 
   const themeOptions = [
     { id: "default" as Theme, label: t.settingsPage.themeDefault, preview: "#0a0b0f", ring: "#312e81" },
@@ -174,18 +171,6 @@ function SettingsContent() {
     }
   };
 
-  // Indicateur de sélection : pastille dégradé rouge posée sur le coin
-  // supérieur droit du bouton — jamais dans la zone de texte, donc aucun
-  // chevauchement ni décalage du libellé centré.
-  const SelectedBadge = () => (
-    <span
-      className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center shadow"
-      style={{ background: "linear-gradient(135deg, #dc2626, #ef4444 50%, #f97316)" }}
-    >
-      <Check className="w-2.5 h-2.5 text-white" strokeWidth={3.5} />
-    </span>
-  );
-
   // La partie entre parenthèses d'un libellé de fond (« (selon le thème) »)
   // est rendue insécable : elle passe entière sur sa propre ligne au lieu de
   // se couper au milieu quand le bouton est étroit.
@@ -219,106 +204,106 @@ function SettingsContent() {
     }
   };
 
-  // Un groupe complet Thème + Fond d'écran (réutilisé pour les deux portées)
   const renderGroup = (
-    icon: React.ReactNode,
     title: string,
     scopeTheme: Theme,
     onTheme: (th: Theme) => void,
     wallpaperKey: "dashboardWallpaper" | "editorWallpaper"
   ) => (
-    <div className={`backdrop-blur-xl border ${panelBorder} rounded-2xl p-5`} style={{ ...panelStyle, animation: 'slideInFromBottom 0.6s ease-out backwards' }}>
-      <div className="flex items-center gap-4 mb-4">
-        {icon}
-        <h2 className={`text-xl font-bold ${titleColor}`}>{title}</h2>
-      </div>
+    <section className="py-7 first:pt-2">
+      <h2 className={`text-sm font-semibold tracking-tight mb-5 ${titleColor}`}>{title}</h2>
 
-      {/* Thème */}
-      <p className={`text-sm ${descColor} mb-2`}>{t.settingsPage.themeSection}</p>
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        {themeOptions.map((opt) => (
-          <button
-            key={opt.id}
-            onClick={() => onTheme(opt.id)}
-            className={`relative rounded-xl border p-3 transition-all ${
-              scopeTheme === opt.id
-                ? "border-red-500/60 ring-1 ring-red-500/40"
-                : isLight ? "border-black/10 hover:border-black/25" : "border-white/10 hover:border-white/25"
-            }`}
-            style={cardBg}
-          >
-            <div
-              className="h-10 rounded-lg mb-2 border"
-              style={{ backgroundColor: opt.preview, borderColor: opt.ring }}
-            >
-              <div className="h-1.5 w-1/2 rounded-full mt-2.5 ml-3" style={{ backgroundColor: opt.id === "light" ? "#334155" : "#e2e8f0", opacity: 0.7 }} />
-              <div className="h-1.5 w-1/3 rounded-full mt-1.5 ml-3" style={{ backgroundColor: opt.id === "light" ? "#64748b" : "#94a3b8", opacity: 0.5 }} />
-            </div>
-            {scopeTheme === opt.id && <SelectedBadge />}
-            <div className="flex items-center justify-center">
-              <span className={`text-sm font-medium ${labelColor}`}>{opt.label}</span>
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {/* Fond d'écran */}
-      <p className={`text-sm ${descColor} mb-2`}>{t.settingsPage.wallpaperSection}</p>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {wallpaperOptions.map((opt) => {
-          const disabled = isWallpaperDisabled(scopeTheme, opt.id);
-          const selected = settings[wallpaperKey] === opt.id;
-          return (
-            <button
-              key={opt.id}
-              onClick={() => {
-                if (disabled) return;
-                // « Image personnalisée » sans image enregistrée : ouvrir le
-                // sélecteur ; le réglage n'est appliqué qu'après un choix.
-                if (opt.id === "custom" && !getCustomWallpaper("dashboard")) {
-                  wallpaperFileRef.current?.click();
-                  return;
-                }
-                void setWallpaper(wallpaperKey, opt.id);
-              }}
-              disabled={disabled}
-              className={`relative rounded-xl border px-3 py-2.5 transition-all text-center ${
-                disabled
-                  ? "opacity-35 cursor-not-allowed " + (isLight ? "border-black/10" : "border-white/10")
-                  : selected
-                    ? "border-red-500/60 ring-1 ring-red-500/40"
-                    : isLight ? "border-black/10 hover:border-black/25" : "border-white/10 hover:border-white/25"
-              }`}
-              style={cardBg}
-            >
-              {selected && !disabled && <SelectedBadge />}
-              <div className="flex items-center justify-center">
-                <span className={`text-sm font-medium ${labelColor}`}>{renderWallpaperLabel(opt.label)}</span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      {/* Image personnalisée active : changer / retirer */}
-      {settings[wallpaperKey] === "custom" && (
-        <div className="flex gap-2 mt-3">
-          <button
-            className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${isLight ? "border-black/15 text-slate-700 hover:bg-black/5" : "border-white/15 text-slate-300 hover:bg-white/10"}`}
-            onClick={() => wallpaperFileRef.current?.click()}
-          >
-            {t.settingsPage.wallpaperCustomChange}
-          </button>
-          <button
-            className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${isLight ? "border-black/15 text-slate-700 hover:bg-black/5" : "border-white/15 text-slate-300 hover:bg-white/10"}`}
-            onClick={() => {
-              clearCustomWallpaper("dashboard");
-              void setWallpaper(wallpaperKey, "auto");
-            }}
-          >
-            {t.settingsPage.wallpaperCustomRemove}
-          </button>
+      <div className="space-y-6">
+        {/* Theme */}
+        <div>
+          <div className={`text-xs font-medium mb-2.5 ${descColor}`}>{t.settingsPage.themeSection}</div>
+          <div className="grid grid-cols-3 gap-2.5">
+            {themeOptions.map((opt) => {
+              const active = scopeTheme === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onTheme(opt.id)}
+                  className={`flex items-center gap-3 rounded-md border px-3.5 py-2.5 text-left transition-colors ${
+                    active
+                      ? isLight
+                        ? "border-[#d63626] bg-[#d63626]/[0.05]"
+                        : "border-[#e03e2d] bg-[#e03e2d]/[0.08]"
+                      : controlBg
+                  }`}
+                >
+                  <span
+                    className="w-5 h-5 rounded-sm border flex-shrink-0"
+                    style={{ backgroundColor: opt.preview, borderColor: opt.ring }}
+                  />
+                  <span className={`text-sm font-medium ${labelColor}`}>{opt.label}</span>
+                  {active && <Check className={`w-3.5 h-3.5 ml-auto flex-shrink-0 ${isLight ? "text-[#d63626]" : "text-[#e03e2d]"}`} />}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      )}
+
+        {/* Wallpaper */}
+        <div>
+          <div className={`text-xs font-medium mb-2.5 ${descColor}`}>{t.settingsPage.wallpaperSection}</div>
+          <div className="flex flex-wrap gap-2">
+            {wallpaperOptions.map((opt) => {
+              const disabled = isWallpaperDisabled(scopeTheme, opt.id);
+              const selected = settings[wallpaperKey] === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    if (disabled) return;
+                    if (opt.id === "custom" && !getCustomWallpaper("dashboard")) {
+                      wallpaperFileRef.current?.click();
+                      return;
+                    }
+                    void setWallpaper(wallpaperKey, opt.id);
+                  }}
+                  disabled={disabled}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    disabled
+                      ? "opacity-35 cursor-not-allowed " + (isLight ? "border-black/10 text-slate-400" : "border-white/[0.07] text-slate-500")
+                      : selected
+                        ? isLight
+                          ? "border-[#d63626] bg-[#d63626]/[0.06] text-slate-900"
+                          : "border-[#e03e2d] bg-[#e03e2d]/[0.10] text-white"
+                        : controlBg
+                  }`}
+                >
+                  <span>{renderWallpaperLabel(opt.label)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {settings[wallpaperKey] === "custom" && (
+            <div className="flex gap-2 mt-3">
+              <button
+                type="button"
+                className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${controlBg}`}
+                onClick={() => wallpaperFileRef.current?.click()}
+              >
+                {t.settingsPage.wallpaperCustomChange}
+              </button>
+              <button
+                type="button"
+                className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${controlBg}`}
+                onClick={() => {
+                  clearCustomWallpaper("dashboard");
+                  void setWallpaper(wallpaperKey, "auto");
+                }}
+              >
+                {t.settingsPage.wallpaperCustomRemove}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
       <input
         ref={wallpaperFileRef}
         type="file"
@@ -326,62 +311,52 @@ function SettingsContent() {
         className="hidden"
         onChange={(e) => void handleCustomWallpaperFile(e)}
       />
-    </div>
+    </section>
   );
 
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ backgroundColor: pageBg }}>
-      {/* Dégradé de marque pour les icônes de section (stroke url(#zedIconGradient)) */}
-      <ZedGradientDefs />
       <DashboardBackground wallpaper={wallpaper} theme={dashboardTheme} isLight={isLight} customWallpaper={customWallpaper} />
-      {/* Header — frameless-window title bar (drag region) */}
-      <header data-tauri-drag-region className="relative z-10">
-        <div data-tauri-drag-region className="pl-4 pr-2 py-2.5">
-          <div data-tauri-drag-region className="flex items-center justify-between">
-            <div data-tauri-drag-region className="flex items-center gap-4 min-w-0 overflow-hidden">
-              <MacTitlebarSpacer />
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => router.push("/dashboard")}
-                className={isLight ? (onCustomLight ? "text-slate-900 hover:text-black hover:bg-black/10" : "text-slate-500 hover:text-black hover:bg-black/10") : (onCustomDark ? "text-white hover:text-white hover:bg-white/10" : "text-slate-400 hover:text-white hover:bg-white/10")}
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <h1 data-tauri-drag-region className={`text-xl font-bold select-none ${titleColor}`}>{t.settingsPage.title}</h1>
-            </div>
-            <WindowControls strong={onCustomLight || onCustomDark} />
+
+      {/* Header */}
+      <header data-tauri-drag-region className={`relative z-10 border-b ${borderCls}`}>
+        <div data-tauri-drag-region className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
+          <div data-tauri-drag-region className="flex items-center gap-3 min-w-0">
+            <MacTitlebarSpacer />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Back to dashboard"
+              onClick={() => router.push("/dashboard")}
+              className={`h-8 w-8 ${isLight ? "text-slate-600 hover:text-black hover:bg-black/[0.06]" : "text-[#98a0ae] hover:text-white hover:bg-white/[0.06]"}`}
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            <h1 data-tauri-drag-region className={`text-base font-semibold tracking-tight select-none ${titleColor}`}>{t.settingsPage.title}</h1>
           </div>
+          <WindowControls strong={onCustomLight || onCustomDark} />
         </div>
       </header>
 
-      {/* Main Content */}
-      {/* max-w-5xl : assez large pour que « Automatique (selon le thème) »
-          tienne sur deux lignes propres dans la rangée de 6 fonds */}
-      <main className="relative z-10 container mx-auto px-4 py-5 max-w-5xl">
-        <div className="space-y-4">
-          {/* Dashboard : thème + fond. Le thème/fond de l'ÉDITEUR se règle
-              dans le menu paramètres de l'éditeur lui-même. */}
+      {/* Main Content — flat single-column settings, zero nested cards */}
+      <main className="relative z-10 max-w-3xl mx-auto px-6 py-6">
+        <div className={`divide-y ${dividerCls}`}>
           {renderGroup(
-            <LayoutDashboard className="w-6 h-6" style={{ stroke: "url(#zedIconGradient)" }} />,
             t.settingsPage.dashboardSection,
             dashboardTheme,
             handleDashboardTheme,
             "dashboardWallpaper"
           )}
 
-          {/* Preferences Section */}
-          <div className={`backdrop-blur-xl border ${panelBorder} rounded-2xl p-5`} style={{ ...panelStyle, animation: 'slideInFromBottom 0.6s ease-out backwards' }}>
-            <div className="flex items-center gap-4 mb-4">
-              <Bell className="w-6 h-6" style={{ stroke: "url(#zedIconGradient)" }} />
-              <h2 className={`text-xl font-bold ${titleColor}`}>{t.settingsPage.preferences}</h2>
-            </div>
+          {/* Preferences */}
+          <section className="py-7">
+            <h2 className={`text-sm font-semibold tracking-tight mb-4 ${titleColor}`}>{t.settingsPage.preferences}</h2>
 
-            <div className="space-y-3">
-              <div className={`flex items-center justify-between p-3 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+            <div className={`divide-y ${dividerCls}`}>
+              <div className="flex items-center justify-between gap-6 py-3.5 first:pt-0">
                 <div>
-                  <div className={`font-medium ${labelColor}`}>{t.settingsPage.language}</div>
-                  <div className={`text-sm ${descColor}`}>{t.settingsPage.languageDesc}</div>
+                  <div className={`text-sm font-medium ${labelColor}`}>{t.settingsPage.language}</div>
+                  <div className={`text-xs mt-0.5 ${descColor}`}>{t.settingsPage.languageDesc}</div>
                 </div>
                 <StyledSelect
                   appearance="auto"
@@ -405,11 +380,10 @@ function SettingsContent() {
                 />
               </div>
 
-              {/* Nom de l'entreprise de reprogrammation — repris sur les PDF */}
-              <div className={`flex items-center justify-between gap-6 p-3 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+              <div className="flex items-center justify-between gap-6 py-3.5">
                 <div>
-                  <div className={`font-medium ${labelColor}`}>{t.settingsPage.companyName}</div>
-                  <div className={`text-sm ${descColor}`}>{t.settingsPage.companyNameDesc}</div>
+                  <div className={`text-sm font-medium ${labelColor}`}>{t.settingsPage.companyName}</div>
+                  <div className={`text-xs mt-0.5 ${descColor}`}>{t.settingsPage.companyNameDesc}</div>
                 </div>
                 <input
                   type="text"
@@ -420,38 +394,37 @@ function SettingsContent() {
                   }}
                   placeholder={t.settingsPage.companyNamePlaceholder}
                   spellCheck={false}
-                  className={`w-64 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/60 ${
+                  className={`w-60 h-9 px-3 rounded-md text-sm border transition-colors ${
                     isLight
-                      ? "bg-black/[0.05] border border-black/[0.10] text-slate-900 placeholder:text-slate-400"
-                      : "bg-white/[0.05] border border-white/[0.10] text-white placeholder:text-slate-500"
+                      ? "bg-white border-black/[0.14] text-slate-900 placeholder:text-slate-400"
+                      : "bg-white/[0.03] border-white/[0.10] text-white placeholder:text-[#8b93a2]"
                   }`}
                 />
               </div>
 
-              {/* Logo personnalisé des feuilles de banc — remplace « ZedSuite »
-                  dans l'en-tête du PDF du dyno virtuel */}
-              <div className={`flex items-center justify-between gap-6 p-3 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+              <div className="flex items-center justify-between gap-6 py-3.5 last:pb-0">
                 <div>
-                  <div className={`font-medium ${labelColor}`}>{t.settingsPage.reportLogo}</div>
-                  <div className={`text-sm ${descColor}`}>{t.settingsPage.reportLogoDesc}</div>
+                  <div className={`text-sm font-medium ${labelColor}`}>{t.settingsPage.reportLogo}</div>
+                  <div className={`text-xs mt-0.5 ${descColor}`}>{t.settingsPage.reportLogoDesc}</div>
                 </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
+                <div className="flex items-center gap-2 flex-shrink-0">
                   {reportLogo ? (
                     <>
-                      {/* Aperçu sur fond neutre : le PDF peut être sombre ou clair */}
                       <div
-                        className={`h-12 w-40 rounded-md border flex items-center justify-center p-1.5 ${isLight ? 'border-black/[0.10] bg-black/[0.04]' : 'border-white/[0.10] bg-white/[0.06]'}`}
+                        className={`h-10 w-36 rounded-md border flex items-center justify-center p-1.5 ${isLight ? 'border-black/[0.10] bg-white' : 'border-white/[0.10] bg-white/[0.04]'}`}
                       >
                         <img src={reportLogo} alt="" className="max-h-full max-w-full object-contain" />
                       </div>
                       <button
-                        className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${isLight ? "border-black/15 text-slate-700 hover:bg-black/5" : "border-white/15 text-slate-300 hover:bg-white/10"}`}
+                        type="button"
+                        className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${controlBg}`}
                         onClick={() => reportLogoFileRef.current?.click()}
                       >
                         {t.settingsPage.reportLogoChange}
                       </button>
                       <button
-                        className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${isLight ? "border-black/15 text-slate-700 hover:bg-black/5" : "border-white/15 text-slate-300 hover:bg-white/10"}`}
+                        type="button"
+                        className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${controlBg}`}
                         onClick={() => clearReportLogo()}
                       >
                         {t.settingsPage.reportLogoRemove}
@@ -459,7 +432,8 @@ function SettingsContent() {
                     </>
                   ) : (
                     <button
-                      className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${isLight ? "border-black/15 text-slate-700 hover:bg-black/5" : "border-white/15 text-slate-300 hover:bg-white/10"}`}
+                      type="button"
+                      className={`text-xs px-3 py-1.5 rounded-md border transition-colors ${controlBg}`}
                       onClick={() => reportLogoFileRef.current?.click()}
                     >
                       {t.settingsPage.reportLogoChoose}
@@ -475,30 +449,27 @@ function SettingsContent() {
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Application : version + mises à jour */}
-          <div className={`backdrop-blur-xl border ${panelBorder} rounded-2xl p-5`} style={{ ...panelStyle, animation: 'slideInFromBottom 0.6s ease-out backwards' }}>
-            <div className="flex items-center gap-4 mb-4">
-              <RefreshCw className="w-6 h-6" style={{ stroke: "url(#zedIconGradient)" }} />
-              <h2 className={`text-xl font-bold ${titleColor}`}>{t.settingsPage.appSection}</h2>
-            </div>
+          {/* Application */}
+          <section className="py-7">
+            <h2 className={`text-sm font-semibold tracking-tight mb-4 ${titleColor}`}>{t.settingsPage.appSection}</h2>
 
-            <div className="space-y-3">
-              <div className={`flex items-center justify-between p-3 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+            <div className={`divide-y ${dividerCls}`}>
+              <div className="flex items-center justify-between py-3.5 first:pt-0">
                 <div>
-                  <div className={`font-medium ${labelColor}`}>{t.settingsPage.version}</div>
-                  <div className={`text-sm ${descColor}`}>{t.settingsPage.versionDesc}</div>
+                  <div className={`text-sm font-medium ${labelColor}`}>{t.settingsPage.version}</div>
+                  <div className={`text-xs mt-0.5 ${descColor}`}>{t.settingsPage.versionDesc}</div>
                 </div>
-                <span className={`px-4 py-2 rounded-lg font-mono text-sm ${isLight ? "bg-black/[0.05] text-slate-900" : "bg-white/[0.05] text-white"}`}>
+                <span className={`font-mono text-xs tabular-nums ${descColor}`}>
                   v{appVersion}
                 </span>
               </div>
 
-              <div className={`flex items-center justify-between gap-6 p-3 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+              <div className="flex items-center justify-between gap-6 py-3.5 last:pb-0">
                 <div>
-                  <div className={`font-medium ${labelColor}`}>{t.settingsPage.updates}</div>
-                  <div className={`text-sm ${descColor}`}>
+                  <div className={`text-sm font-medium ${labelColor}`}>{t.settingsPage.updates}</div>
+                  <div className={`text-xs mt-0.5 ${descColor}`}>
                     {updateStatus === "uptodate"
                       ? t.settingsPage.upToDate
                       : updateStatus === "available"
@@ -511,13 +482,13 @@ function SettingsContent() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-9 px-4 flex-shrink-0"
+                  className="h-8 px-3.5 text-xs flex-shrink-0"
                   onClick={handleCheckUpdates}
                   disabled={updateStatus === "checking"}
                 >
                   {updateStatus === "checking" ? (
                     <>
-                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                      <RefreshCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
                       {t.settingsPage.checking}
                     </>
                   ) : (
@@ -526,7 +497,7 @@ function SettingsContent() {
                 </Button>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </main>
     </div>

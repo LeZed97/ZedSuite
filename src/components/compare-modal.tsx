@@ -59,6 +59,8 @@ interface CompareModalProps {
   hexdumpByteOrder?: "hilo" | "lohi";
   mapRegions?: MapRegion[];
   ecuType?: string;
+  /** Rendu intégré dans une zakładka (sans modale plein écran). */
+  embedded?: boolean;
 }
 
 /** Lecture d'une valeur 16 bits selon l'ordre des octets choisi. */
@@ -186,27 +188,27 @@ function VersionSelect({
   return (
     <div className="flex-1 min-w-0" ref={rootRef}>
       <label
-        className="block text-[11px] mb-1"
-        style={{ color: theme === "light" ? "#666666" : "#aaaaaa" }}
+        className="block text-[11px] font-medium mb-1"
+        style={{ color: theme === "light" ? "#4b5563" : "#98a0ae" }}
       >
         {label}
       </label>
       <button
         type="button"
         onClick={toggleMenu}
-        className="w-full h-9 px-3 rounded text-[12px] cursor-pointer flex items-center justify-between gap-2 transition-colors"
+        className="w-full h-9 px-3 rounded-md text-xs cursor-pointer flex items-center justify-between gap-2 transition-colors"
         style={{
-          background: theme === "light" ? "#f1f3f5" : theme === "oled" ? "#0a0a0c" : "rgba(255,255,255,0.06)",
-          border: `1px solid ${theme === "light" ? "#dee2e6" : theme === "oled" ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.12)"}`,
+          background: theme === "light" ? "#ffffff" : theme === "oled" ? "#0d0e11" : "rgba(255,255,255,0.03)",
+          border: `1px solid ${theme === "light" ? "rgba(15,23,42,0.14)" : theme === "oled" ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.10)"}`,
           color: selected
-            ? (theme === "light" ? "#000000" : "#ffffff")
-            : (theme === "light" ? "#999999" : "#777777"),
+            ? (theme === "light" ? "#111827" : "#f1f3f5")
+            : (theme === "light" ? "#6b7280" : "#98a0ae"),
         }}
       >
         <span className="truncate">{selected?.name || placeholder}</span>
         <ChevronDown
           className={`w-3 h-3 flex-shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
-          style={{ color: theme === "light" ? "#666666" : "#999999" }}
+          style={{ color: theme === "light" ? "#6b7280" : "#98a0ae" }}
         />
       </button>
 
@@ -218,7 +220,7 @@ function VersionSelect({
       {menuPos && createPortal(
         <div
           ref={menuRef}
-          className="rounded-lg shadow-xl p-1.5 flex flex-col gap-0.5 text-[12px] overflow-y-auto"
+          className="rounded-md p-1 flex flex-col gap-px text-xs overflow-y-auto"
           style={{
             position: 'fixed',
             left: menuPos.x,
@@ -227,12 +229,13 @@ function VersionSelect({
             maxHeight: '240px',
             zIndex: 10000,
             background: theme === 'light'
-              ? 'rgba(255, 255, 255, 0.97)'
-              : theme === 'oled' ? 'rgba(10, 10, 12, 0.95)' : 'rgba(22, 25, 34, 0.92)',
-            border: `1px solid ${theme === 'light' ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.1)'}`,
-            backdropFilter: theme === 'oled' ? 'blur(6px)' : 'blur(18px) saturate(140%)',
-            WebkitBackdropFilter: theme === 'oled' ? 'blur(6px)' : 'blur(18px) saturate(140%)',
-            color: theme === 'light' ? '#000000' : '#ffffff',
+              ? 'rgba(255, 255, 255, 0.98)'
+              : theme === 'oled' ? 'rgba(20, 20, 23, 0.97)' : 'rgba(20, 22, 27, 0.97)',
+            border: `1px solid ${theme === 'light' ? 'rgba(15,23,42,0.12)' : 'rgba(255, 255, 255, 0.10)'}`,
+            boxShadow: theme === 'light'
+              ? '0 10px 28px rgba(15, 23, 42, 0.14)'
+              : '0 10px 28px rgba(0, 0, 0, 0.45)',
+            color: theme === 'light' ? '#111827' : '#f1f3f5',
           }}
         >
           {versions.map((v) => {
@@ -243,11 +246,11 @@ function VersionSelect({
                 key={v.id}
                 type="button"
                 disabled={isDisabled}
-                className={`px-3 py-1.5 text-left rounded transition-colors flex items-center gap-2 ${
+                className={`px-2.5 py-1.5 text-left rounded-[4px] transition-colors flex items-center gap-2 ${
                   isDisabled
                     ? 'opacity-40 cursor-not-allowed'
-                    : theme === 'light' ? 'hover:bg-black/10' : 'hover:bg-white/10'
-                } ${isSelected ? (theme === 'light' ? 'bg-black/5' : 'bg-white/5') : ''}`}
+                    : theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.06]'
+                } ${isSelected ? (theme === 'light' ? 'bg-black/[0.04]' : 'bg-white/[0.05]') : ''}`}
                 onClick={() => {
                   onSelect(v.id);
                   setMenuPos(null);
@@ -256,17 +259,20 @@ function VersionSelect({
                 <span className="truncate">{v.name}</span>
                 {v.isCurrent && (
                   <span
-                    className="text-[9px] px-1 py-px rounded flex-shrink-0"
-                    style={{ background: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa' }}
+                    className="text-[9px] px-1.5 py-px rounded-sm flex-shrink-0 tabular-nums"
+                    style={{
+                      background: theme === 'light' ? 'rgba(214, 54, 38, 0.08)' : 'rgba(224, 62, 45, 0.16)',
+                      color: theme === 'light' ? '#b82c1e' : '#f06a5a',
+                    }}
                   >
                     {currentBadge}
                   </span>
                 )}
                 <span className="ml-auto flex items-center gap-1.5 flex-shrink-0">
-                  <span className="text-[10px]" style={{ color: theme === 'light' ? '#999999' : '#777777' }}>
+                  <span className="text-[10px] tabular-nums" style={{ color: theme === 'light' ? '#6b7280' : '#98a0ae' }}>
                     {formatDate(v.createdAt)}
                   </span>
-                  {isSelected && <Check className="w-3 h-3" />}
+                  {isSelected && <Check className="w-3 h-3 text-[#e03e2d]" />}
                 </span>
               </button>
             );
@@ -551,6 +557,7 @@ export function CompareModal({
   hexdumpByteOrder: initialByteOrder = "lohi",
   mapRegions = [],
   ecuType,
+  embedded = false,
 }: CompareModalProps) {
   const { t } = useI18n();
   const { theme } = useTheme();
@@ -956,6 +963,7 @@ export function CompareModal({
 
   // Drag handlers
   const handleDragStart = (e: React.MouseEvent) => {
+    if (embedded) return;
     e.preventDefault();
     const rect = modalRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -1063,11 +1071,15 @@ export function CompareModal({
   // séparateurs hairline, même langage que les autres modales de l'éditeur.
   const glass = getModalGlassStyle(theme as 'default' | 'light' | 'oled');
   const hairline = theme === 'light'
-    ? 'rgba(0, 0, 0, 0.1)'
+    ? 'rgba(15, 23, 42, 0.10)'
     : theme === 'oled' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.09)';
-  const getTextColor = () => theme === 'light' ? '#000000' : '#ffffff';
-  const getButtonBg = () => theme === 'light' ? '#f1f3f5' : theme === 'oled' ? '#101013' : 'rgba(255,255,255,0.07)';
-  const getButtonHoverClass = () => theme === 'light' ? 'hover:bg-black/10' : 'hover:bg-white/10';
+  const getTextColor = () => theme === 'light' ? '#111827' : '#f1f3f5';
+  const getMutedColor = () => theme === 'light' ? '#4b5563' : '#98a0ae';
+  const getButtonBg = () => theme === 'light' ? '#f4f5f7' : theme === 'oled' ? '#0d0e11' : '#171a21';
+  const getButtonHoverClass = () => theme === 'light' ? 'hover:bg-black/[0.05] hover:text-slate-900' : 'hover:bg-white/[0.06] hover:text-white';
+  const getActiveSegmentClass = () => theme === 'light'
+    ? 'bg-white text-slate-950 font-medium shadow-sm'
+    : 'bg-white/[0.12] text-white font-medium';
 
   // --- Minimap partagée (les deux panneaux scrollent ensemble) -------------
   const minimapRef = useRef<HTMLDivElement>(null);
@@ -1266,40 +1278,45 @@ export function CompareModal({
   const getVersion2Name = () => displayVersions.find((v) => v.id === selectedVersion2)?.name || "";
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center backdrop-blur-sm" style={{ backgroundColor: '#000000a2' }}>
+    <div className={embedded ? "relative flex h-full w-full min-h-0" : "fixed inset-0 z-[9999] flex items-center justify-center backdrop-blur-sm"} style={embedded ? { backgroundColor: "transparent" } : { backgroundColor: '#000000a2' }}>
       <div
         ref={modalRef}
-        className="rounded-lg shadow-2xl select-none flex flex-col border"
-        style={{
+        className={embedded ? "select-none flex flex-col w-full h-full overflow-hidden" : "rounded-lg select-none flex flex-col border"}
+        style={
           // Surface verre partagée (default/light/oled) — le menu des versions
           // est portalé vers body, le backdrop-filter est donc sans risque.
-          ...glass,
-          position: position ? "fixed" : "relative",
-          top: position ? position.y : undefined,
-          left: position ? position.x : undefined,
-          width: showCompareView ? `${modalSize.width}px` : "440px",
-          height: showCompareView ? `${modalSize.height}px` : "auto",
-          minWidth: "440px",
-          minHeight: showCompareView ? "400px" : "auto",
-        }}
+          embedded
+            ? { ...glass, position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0, border: "none", borderRadius: 0 }
+            : {
+                ...glass,
+                position: position ? "fixed" : "relative",
+                top: position ? position.y : undefined,
+                left: position ? position.x : undefined,
+                width: showCompareView ? `${modalSize.width}px` : "440px",
+                height: showCompareView ? `${modalSize.height}px` : "auto",
+                minWidth: "440px",
+                minHeight: showCompareView ? "400px" : "auto",
+              }
+        }
       >
         {/* Header */}
         <div
-          className="px-4 py-2 flex items-center justify-between cursor-move flex-shrink-0"
+          className={`px-4 py-2 flex items-center justify-between flex-shrink-0 ${embedded ? "" : "cursor-move"}`}
           style={{ borderBottom: `1px solid ${hairline}` }}
-          onMouseDown={handleDragStart}
+          onMouseDown={embedded ? undefined : handleDragStart}
         >
           <span
-            className="text-[13px] font-semibold"
-            style={{ color: theme === "light" ? "#000000" : "#ffffff" }}
+            className="text-[13px] font-semibold tracking-tight"
+            style={{ color: theme === "light" ? "#111827" : "#f1f3f5" }}
           >
             {t.compare.title}
           </span>
           <button
             onClick={onClose}
             onMouseDown={(e) => e.stopPropagation()}
-            className={`p-1 rounded transition-colors ${theme === "light" ? "hover:bg-black/5" : "hover:bg-white/10"}`}
-            style={{ color: theme === "light" ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.6)" }}
+            aria-label="Close"
+            className={`p-1 rounded-md transition-colors ${theme === "light" ? "hover:bg-black/5" : "hover:bg-white/10"}`}
+            style={{ color: getMutedColor() }}
           >
             <X className="w-4 h-4" />
           </button>
@@ -1309,8 +1326,8 @@ export function CompareModal({
           // Version selection view
           <div className="p-6 flex flex-col gap-4">
             <p
-              className="text-[12px] text-center"
-              style={{ color: theme === "light" ? "#666666" : "#999999" }}
+              className="text-xs text-center"
+              style={{ color: theme === "light" ? "#374151" : "#c9ced6" }}
             >
               {t.compare.selectVersions}
             </p>
@@ -1318,7 +1335,7 @@ export function CompareModal({
                 des maps de deux versions viendra ici aussi (07/09) */}
             <p
               className="text-[11px] text-center leading-snug px-2"
-              style={{ color: theme === "light" ? "rgba(0, 0, 0, 0.5)" : "rgba(255, 255, 255, 0.45)" }}
+              style={{ color: getMutedColor() }}
             >
               {t.compare.binaryOnlyNotice}
             </p>
@@ -1344,7 +1361,7 @@ export function CompareModal({
                   setSelectedVersion2(temp);
                 }}
                 className={`p-2 rounded transition-colors mt-5 flex-shrink-0 ${getButtonHoverClass()}`}
-                style={{ color: theme === "light" ? "#666666" : "#999999" }}
+                style={{ color: getMutedColor() }}
                 title={t.compare.swapVersions}
               >
                 <ArrowLeftRight className="w-4 h-4" />
@@ -1367,10 +1384,10 @@ export function CompareModal({
             <div className="flex gap-2 mt-2">
               <button
                 onClick={onClose}
-                className={`px-4 py-2 rounded text-[12px] font-medium transition-colors ${getButtonHoverClass()}`}
+                className={`h-9 px-4 rounded-md text-xs font-medium transition-colors ${getButtonHoverClass()}`}
                 style={{
-                  color: theme === "light" ? "#666666" : "#999999",
-                  border: `1px solid ${theme === "light" ? "#dee2e6" : "rgba(255, 255, 255, 0.2)"}`,
+                  color: getMutedColor(),
+                  border: `1px solid ${hairline}`,
                 }}
               >
                 {t.common.close}
@@ -1378,10 +1395,12 @@ export function CompareModal({
               <button
                 onClick={handleCompare}
                 disabled={!selectedVersion1 || !selectedVersion2 || isComparing}
-                className={`flex-1 px-4 py-2 rounded text-[12px] font-medium transition-colors flex items-center justify-center gap-2 ${
+                className={`flex-1 h-9 px-4 rounded-md text-xs font-medium transition-colors flex items-center justify-center gap-2 ${
                   selectedVersion1 && selectedVersion2 && !isComparing
-                    ? "text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400"
-                    : "text-gray-500 bg-gray-700 cursor-not-allowed"
+                    ? "text-white bg-[#e03e2d] hover:bg-[#c93324]"
+                    : theme === "light"
+                      ? "text-slate-400 bg-black/[0.05] cursor-not-allowed"
+                      : "text-[#6b7280] bg-white/[0.05] cursor-not-allowed"
                 }`}
               >
                 {isComparing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -1395,19 +1414,21 @@ export function CompareModal({
             {/* Version headers */}
             <div className="flex flex-shrink-0" style={{ borderBottom: `1px solid ${hairline}` }}>
               <div
-                className="flex-1 px-3 py-1.5 text-[11px] font-semibold text-center"
+                className="flex-1 px-3 py-1.5 text-[11px] font-medium text-center tabular-nums"
                 style={{
-                  background: theme === "light" ? "#fee2e2" : "rgba(239, 68, 68, 0.2)",
-                  color: theme === "light" ? "#991b1b" : "#fca5a5",
+                  background: theme === "light" ? "rgba(214, 54, 38, 0.06)" : "rgba(224, 62, 45, 0.12)",
+                  color: theme === "light" ? "#b82c1e" : "#f06a5a",
+                  boxShadow: `inset 0 -2px 0 ${theme === "light" ? "rgba(214, 54, 38, 0.45)" : "rgba(224, 62, 45, 0.55)"}`,
                 }}
               >
                 {getVersion1Name()}
               </div>
               <div
-                className="flex-1 px-3 py-1.5 text-[11px] font-semibold text-center"
+                className="flex-1 px-3 py-1.5 text-[11px] font-medium text-center tabular-nums"
                 style={{
-                  background: theme === "light" ? "#dcfce7" : "rgba(34, 197, 94, 0.2)",
-                  color: theme === "light" ? "#166534" : "#86efac",
+                  background: theme === "light" ? "rgba(5, 150, 105, 0.06)" : "rgba(52, 211, 153, 0.10)",
+                  color: theme === "light" ? "#047857" : "#6ee7b7",
+                  boxShadow: `inset 0 -2px 0 ${theme === "light" ? "rgba(5, 150, 105, 0.40)" : "rgba(52, 211, 153, 0.45)"}`,
                 }}
               >
                 {getVersion2Name()}
@@ -1469,11 +1490,10 @@ export function CompareModal({
                   style={{
                     top: 0,
                     height: 24,
-                    border: theme === 'light' ? '1px solid rgba(220,38,38,0.55)' : '1px solid rgba(239,68,68,0.6)',
+                    border: theme === 'light' ? '1px solid rgba(214,54,38,0.55)' : '1px solid rgba(240,106,90,0.65)',
                     background: theme === 'light'
-                      ? 'linear-gradient(135deg, rgba(220,38,38,0.18), rgba(249,115,22,0.12))'
-                      : 'linear-gradient(135deg, rgba(220,38,38,0.3), rgba(249,115,22,0.2))',
-                    boxShadow: theme === 'light' ? '0 0 0 1px rgba(255,255,255,0.5)' : '0 0 0 1px rgba(0,0,0,0.45)',
+                      ? 'rgba(214,54,38,0.10)'
+                      : 'rgba(224,62,45,0.18)',
                   }}
                 />
               </div>
@@ -1489,13 +1509,13 @@ export function CompareModal({
             >
               {/* Left: pastille 8b / 16b / HiLo | Hex / Dec — même style que la topbar de l'éditeur */}
               <div className="flex items-center gap-1">
-                <div className="flex items-center rounded-lg px-1 flex-shrink-0" style={{ background: getButtonBg(), border: `1px solid ${theme === 'light' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.12)'}` }}>
+                <div className="flex items-center gap-0.5 rounded-md p-0.5 flex-shrink-0" style={{ background: getButtonBg(), border: `1px solid ${hairline}` }}>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setHexdumpSize("8b")}
-                    className={`h-7 px-3 text-xs ${hexdumpSize === "8b" ? "bg-blue-600/40 text-white hover:bg-blue-400/40" : getButtonHoverClass()}`}
-                    style={{ color: hexdumpSize === "8b" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+                    className={`h-7 px-2.5 rounded text-xs transition-colors ${hexdumpSize === "8b" ? getActiveSegmentClass() : getButtonHoverClass()}`}
+                    style={{ color: hexdumpSize === "8b" ? undefined : getMutedColor() }}
                   >
                     8b
                   </Button>
@@ -1503,8 +1523,8 @@ export function CompareModal({
                     variant="ghost"
                     size="sm"
                     onClick={() => setHexdumpSize("16b")}
-                    className={`h-7 px-3 text-xs ${hexdumpSize === "16b" ? "bg-blue-600/40 text-white hover:bg-blue-400/40" : getButtonHoverClass()}`}
-                    style={{ color: hexdumpSize === "16b" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+                    className={`h-7 px-2.5 rounded text-xs transition-colors ${hexdumpSize === "16b" ? getActiveSegmentClass() : getButtonHoverClass()}`}
+                    style={{ color: hexdumpSize === "16b" ? undefined : getMutedColor() }}
                   >
                     16b
                   </Button>
@@ -1513,18 +1533,18 @@ export function CompareModal({
                     size="sm"
                     onClick={() => setByteOrder(byteOrder === "hilo" ? "lohi" : "hilo")}
                     title={byteOrder === "hilo" ? "High byte first — click for LoHi" : "Low byte first — click for HiLo"}
-                    className={`h-7 px-3 text-xs ${getButtonHoverClass()}`}
-                    style={{ color: getTextColor() }}
+                    className={`h-7 px-2.5 rounded text-xs transition-colors ${getButtonHoverClass()}`}
+                    style={{ color: getMutedColor() }}
                   >
                     {byteOrder === "hilo" ? "HiLo" : "LoHi"}
                   </Button>
-                  <div className="w-px h-5 mx-1" style={{ background: theme === 'light' ? '#dee2e6' : 'rgba(255, 255, 255, 0.1)' }}></div>
+                  <div className="w-px h-4 mx-0.5" style={{ background: hairline }} />
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setHexdumpFormat("hex")}
-                    className={`h-7 px-3 text-xs ${hexdumpFormat === "hex" ? "bg-red-600/40 text-white hover:bg-red-400/40" : getButtonHoverClass()}`}
-                    style={{ color: hexdumpFormat === "hex" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+                    className={`h-7 px-2.5 rounded text-xs transition-colors ${hexdumpFormat === "hex" ? getActiveSegmentClass() : getButtonHoverClass()}`}
+                    style={{ color: hexdumpFormat === "hex" ? undefined : getMutedColor() }}
                   >
                     Hex
                   </Button>
@@ -1532,8 +1552,8 @@ export function CompareModal({
                     variant="ghost"
                     size="sm"
                     onClick={() => setHexdumpFormat("dec")}
-                    className={`h-7 px-3 text-xs ${hexdumpFormat === "dec" ? "bg-red-600/40 text-white hover:bg-red-400/40" : getButtonHoverClass()}`}
-                    style={{ color: hexdumpFormat === "dec" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+                    className={`h-7 px-2.5 rounded text-xs transition-colors ${hexdumpFormat === "dec" ? getActiveSegmentClass() : getButtonHoverClass()}`}
+                    style={{ color: hexdumpFormat === "dec" ? undefined : getMutedColor() }}
                   >
                     Dec
                   </Button>
@@ -1546,8 +1566,8 @@ export function CompareModal({
                   onClick={() => setShowCompareView(false)}
                   className={`p-1 rounded transition-colors ${getButtonHoverClass()}`}
                   style={{
-                    color: theme === "light" ? "#666666" : "#999999",
-                    border: `1px solid ${theme === "light" ? "#dee2e6" : "rgba(255, 255, 255, 0.2)"}`,
+                    color: getMutedColor(),
+                    border: `1px solid ${hairline}`,
                   }}
                   title={t.compare.backToSelection}
                 >
@@ -1559,8 +1579,8 @@ export function CompareModal({
                   disabled={differences.length === 0}
                   className={`p-1 rounded transition-colors disabled:opacity-50 ${getButtonHoverClass()}`}
                   style={{
-                    color: theme === "light" ? "#666666" : "#999999",
-                    border: `1px solid ${theme === "light" ? "#dee2e6" : "rgba(255, 255, 255, 0.2)"}`,
+                    color: getMutedColor(),
+                    border: `1px solid ${hairline}`,
                   }}
                   title={t.compare.previousDiff}
                 >
@@ -1585,8 +1605,8 @@ export function CompareModal({
                   disabled={differences.length === 0}
                   className={`p-1 rounded transition-colors disabled:opacity-50 ${getButtonHoverClass()}`}
                   style={{
-                    color: theme === "light" ? "#666666" : "#999999",
-                    border: `1px solid ${theme === "light" ? "#dee2e6" : "rgba(255, 255, 255, 0.2)"}`,
+                    color: getMutedColor(),
+                    border: `1px solid ${hairline}`,
                   }}
                   title={t.compare.nextDiff}
                 >
@@ -1596,7 +1616,7 @@ export function CompareModal({
                 {differences.length > 0 && (
                   <span
                     className="text-[10px] font-mono"
-                    style={{ color: theme === "light" ? "#666666" : "#999999" }}
+                    style={{ color: getMutedColor() }}
                   >
                     @ {differences[currentDiffIndex]?.address.toString(16).toUpperCase().padStart(5, "0")}
                   </span>
@@ -1614,7 +1634,9 @@ export function CompareModal({
           <div
             className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize"
             style={{
-              background: "linear-gradient(135deg, transparent 50%, rgba(128, 128, 128, 0.5) 50%)",
+              background: theme === "light" ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.35)",
+              clipPath: "polygon(100% 0, 100% 100%, 0 100%)",
+              opacity: 0.6,
             }}
             onMouseDown={handleResizeStart}
           />

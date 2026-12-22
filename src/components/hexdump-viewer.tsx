@@ -706,12 +706,11 @@ export function HexdumpViewer({
             {onSearchClick && (
               <button
                 onClick={onSearchClick}
-                className="text-[11px] px-3 py-1 rounded font-medium transition-colors duration-200 hover:bg-yellow-500/50"
-                style={{
-                  color: theme === 'light' ? '#000000' : '#ffffff',
-                  background: theme === 'light' ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.06)',
-                  border: `1px solid ${theme === 'light' ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.12)'}`,
-                }}
+                className={`text-[11px] px-2.5 h-7 rounded-md font-medium transition-colors duration-200 ${
+                  theme === 'light'
+                    ? 'bg-black/[0.03] text-[#374151] border border-black/[0.10] hover:bg-black/[0.06] hover:text-[#111827]'
+                    : 'bg-white/[0.04] text-[#c9ced6] border border-white/[0.10] hover:bg-white/[0.08] hover:text-[#f1f3f5]'
+                }`}
               >
                 {searchButtonLabel}
               </button>
@@ -810,19 +809,15 @@ export function HexdumpViewer({
               className="absolute inset-0 w-full h-full"
               style={{ imageRendering: 'pixelated' }}
             />
-            {/* Indicateur de viewport (position pilotée en style direct) —
-                teinte rouge dégradée, même identité que le reste de l'app */}
+            {/* Indicateur de viewport — lavis vermillon plat, accents de l'app */}
             <div
               ref={minimapViewportRef}
               className="absolute left-0 right-0 pointer-events-none rounded-[3px]"
               style={{
                 top: 0,
                 height: 24,
-                border: theme === 'light' ? '1px solid rgba(220,38,38,0.55)' : '1px solid rgba(239,68,68,0.6)',
-                background: theme === 'light'
-                  ? 'linear-gradient(135deg, rgba(220,38,38,0.18), rgba(249,115,22,0.12))'
-                  : 'linear-gradient(135deg, rgba(220,38,38,0.3), rgba(249,115,22,0.2))',
-                boxShadow: theme === 'light' ? '0 0 0 1px rgba(255,255,255,0.5)' : '0 0 0 1px rgba(0,0,0,0.45)',
+                border: theme === 'light' ? '1px solid rgba(224,62,45,0.50)' : '1px solid rgba(224,62,45,0.60)',
+                background: theme === 'light' ? 'rgba(224,62,45,0.10)' : 'rgba(224,62,45,0.18)',
               }}
             />
           </div>

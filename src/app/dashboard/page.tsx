@@ -32,7 +32,7 @@ import { RoadmapModal } from "@/components/roadmap-modal";
 import { formatBytes } from "@/lib/format-bytes";
 import packageJson from "../../../package.json";
 import {
-  Upload,
+  Plus,
   FileText,
   ArrowRight,
   Trash2,
@@ -51,40 +51,15 @@ import {
 
 type File = FileRecord;
 
-// Function to get icon styles based on stage
+// Stage mark: neutral graphite chip, the stage number stays the only emphasis
 function getStageIconStyles(stage?: string, isLight?: boolean) {
-  switch (stage) {
-    case 'Stage 1':
-      return {
-        background: 'bg-green-500/20',
-        border: 'border-green-500/30',
-        numberColor: 'text-green-500',
-        stageNumber: '1'
-      };
-    case 'Stage 2':
-      return {
-        background: 'bg-yellow-500/20',
-        border: 'border-yellow-500/30',
-        numberColor: 'text-yellow-500',
-        stageNumber: '2'
-      };
-    case 'Stage 3':
-      return {
-        background: 'bg-red-500/20',
-        border: 'border-red-500/30',
-        numberColor: 'text-red-500',
-        stageNumber: '3'
-      };
-    default:
-      // Thème clair : le gris translucide rend mal sur carte claire — même
-      // surface que les autres éléments clairs de l'app (noir très léger).
-      return {
-        background: isLight ? 'bg-black/[0.04]' : 'bg-slate-500/20',
-        border: isLight ? 'border-black/10' : 'border-slate-500/30',
-        numberColor: null,
-        stageNumber: null
-      };
-  }
+  const m = /^Stage\s*([123])$/i.exec(stage || "");
+  return {
+    background: isLight ? "bg-black/[0.04]" : "bg-white/[0.05]",
+    border: isLight ? "border-black/10" : "border-white/[0.10]",
+    numberColor: isLight ? "text-[#b82c1e]" : "text-[#f06a5a]",
+    stageNumber: m ? m[1] : null,
+  };
 }
 
 // Project Info Edit Modal Component
@@ -104,9 +79,9 @@ function ProjectInfoEditModal({
   // La modale suit le thème de son écran (dashboard ou éditeur)
   const { theme } = useTheme();
   const L = theme === 'light';
-  const labelCls = `block text-sm font-medium mb-2 ${L ? 'text-slate-900' : 'text-white'}`;
-  const inputCls = `w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-0 ${L ? 'bg-black/[0.05] border border-black/20 text-slate-900 placeholder:text-black/40' : 'bg-black/15 border border-white/20 text-white placeholder:text-white/50'}`;
-  const inputSmCls = `w-full px-2 py-2 rounded-lg text-sm focus:outline-none focus:ring-0 ${L ? 'bg-black/[0.05] border border-black/20 text-slate-900 placeholder:text-black/40' : 'bg-black/15 border border-white/20 text-white placeholder:text-white/50'}`;
+  const labelCls = `block text-xs font-medium mb-1.5 ${L ? 'text-[#374151]' : 'text-[#c9ced6]'}`;
+  const inputCls = `w-full h-9 px-3 rounded-md text-sm focus:outline-none focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 transition-colors ${L ? 'bg-white border border-black/[0.14] text-[#111827] placeholder:text-[#6b7280]' : 'bg-white/[0.03] border border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]'}`;
+  const inputSmCls = `w-full h-9 px-3 rounded-md text-sm focus:outline-none focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 transition-colors ${L ? 'bg-white border border-black/[0.14] text-[#111827] placeholder:text-[#6b7280]' : 'bg-white/[0.03] border border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]'}`;
   const [projectName, setProjectName] = useState(file.project_name || file.original_name || "");
   const [vehicleBrand, setVehicleBrand] = useState(file.vehicle_brand || "");
   const [vehicleModel, setVehicleModel] = useState(file.vehicle_model || "");
@@ -159,62 +134,62 @@ function ProjectInfoEditModal({
         {/* Close button */}
         <button
           onClick={onClose}
-          className={`absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors ${L ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
-          style={{ color: L ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.6)' }}
+          className={`absolute top-4 right-4 z-10 p-1.5 rounded-md transition-colors ${L ? 'hover:bg-black/5 text-[#6b7280] hover:text-[#111827]' : 'hover:bg-white/5 text-[#98a0ae] hover:text-[#f1f3f5]'}`}
+          aria-label="Close"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
         {/* Project Info Form */}
         <div className="max-w-4xl mx-auto">
-          <div className="border rounded-lg p-8" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
-            <h2 className={`text-2xl font-bold mb-6 ${L ? "text-slate-900" : "text-white"}`}>{t.projectInfo.title}</h2>
+          <div className="border rounded-lg p-6" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
+            <h2 className={`text-base font-semibold leading-6 tracking-tight mb-5 ${L ? "text-[#111827]" : "text-[#f1f3f5]"}`}>{t.projectInfo.title}</h2>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
               {/* File Info Section */}
               <div>
                 <label className={labelCls}>{t.projectInfo.ecuFile}</label>
-                <div className="p-4 rounded-lg border" style={{ backgroundColor: L ? 'rgba(0, 0, 0, 0.05)' : 'rgba(142, 142, 142, 0.13)' }}>
-                  <div className="flex items-center gap-4">
+                <div className={`p-3.5 rounded-md border ${L ? 'border-black/[0.08] bg-black/[0.02]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+                  <div className="flex items-center gap-3.5">
                     {(() => {
                       const iconStyles = getStageIconStyles(stage, L);
                       return (
-                        <div className={`w-12 h-12 shrink-0 rounded-xl ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
+                        <div className={`w-10 h-10 shrink-0 rounded-md ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
                           {iconStyles.stageNumber ? (
-                            <span className="text-xl font-bold" style={{ fontStyle: 'italic' }}>
-                              <span className={L ? "text-slate-900" : "text-white"}>ST</span>
+                            <span className="text-sm font-semibold tabular-nums">
+                              <span className={L ? "text-[#111827]" : "text-[#f1f3f5]"}>S</span>
                               <span className={iconStyles.numberColor}>{iconStyles.stageNumber}</span>
                             </span>
                           ) : (
-                            <ZedFileIcon className="w-6 h-6" barColor={L ? "#334155" : "#ffffff"} />
+                            <ZedFileIcon className="w-5 h-5" barColor={L ? "#334155" : "#d1d5db"} />
                           )}
                         </div>
                       );
                     })()}
                     <div className="flex-1 min-w-0">
-                      <h4 className={`font-semibold truncate ${L ? "text-slate-900" : "text-white"}`} title={file.original_name}>{file.original_name}</h4>
-                      <div className="flex items-center gap-4">
-                        <p className="text-sm text-slate-400">
+                      <h4 className={`text-sm font-medium truncate ${L ? "text-[#111827]" : "text-[#f1f3f5]"}`} title={file.original_name}>{file.original_name}</h4>
+                      <div className={`flex items-center gap-4 text-xs tabular-nums mt-0.5 ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>
+                        <p>
                           {(file.file_size / 1024).toFixed(2)} KB
                         </p>
-                        <div className="flex items-center gap-4 flex-1 justify-center">
+                        <div className="flex items-center gap-4">
                           {file.hardware_version && (
-                            <div className="flex items-center gap-2 text-sm text-slate-400">
-                              <span>HW:</span>
-                              <span>{file.hardware_version}</span>
-                            </div>
+                            <span className="flex items-center gap-1.5">
+                              <span className={L ? "text-[#6b7280]" : "text-[#6b7280]"}>HW</span>
+                              <span className="font-mono">{file.hardware_version}</span>
+                            </span>
                           )}
                           {file.software_version && (
-                            <div className="flex items-center gap-2 text-sm text-slate-400">
-                              <span>SW:</span>
-                              <span>{file.software_version}</span>
-                            </div>
+                            <span className="flex items-center gap-1.5">
+                              <span className={L ? "text-[#6b7280]" : "text-[#6b7280]"}>SW</span>
+                              <span className="font-mono">{file.software_version}</span>
+                            </span>
                           )}
                         </div>
                       </div>
                     </div>
                     {file.ecu_type && (
-                      <span className={`text-xs px-2 py-0.5 rounded-full text-white ${L ? "bg-gradient-to-r from-red-600 via-red-500 to-orange-500 border border-red-600/50" : "bg-gradient-to-r from-red-600/50 via-red-500/50 to-orange-500/50 border border-red-500/40"}`}>
+                      <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${L ? "bg-[#d63626]/[0.06] border-[#d63626]/25 text-[#b82c1e]" : "bg-[#e03e2d]/[0.12] border-[#e03e2d]/30 text-[#f08b80]"}`}>
                         {file.ecu_type}
                       </span>
                     )}
@@ -237,8 +212,8 @@ function ProjectInfoEditModal({
               </div>
 
               {/* Vehicle Information */}
-              <div className="border-t pt-6">
-                <h3 className={`text-lg font-semibold mb-4 ${L ? "text-slate-900" : "text-white"}`}>{t.projectInfo.vehicleInfo}</h3>
+              <div className={`border-t pt-5 ${L ? "border-black/[0.09]" : "border-white/[0.09]"}`}>
+                <h3 className={`text-xs font-medium uppercase tracking-wider mb-3 ${L ? "text-[#6b7280]" : "text-[#98a0ae]"}`}>{t.projectInfo.vehicleInfo}</h3>
                 <div className="grid md:grid-cols-3 gap-3">
                   {/* Première ligne: Brand - Model - Year */}
                   <div>
@@ -374,21 +349,22 @@ function ProjectInfoEditModal({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-3 pt-4">
-                <Button
-                  type="submit"
-                  className="flex-1 bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white"
-                >
-                  {t.common.save}
-                </Button>
-                <Button
+              <div className={`flex justify-end gap-2 pt-4 border-t ${L ? "border-black/[0.09]" : "border-white/[0.09]"}`}>
+                <button
                   type="button"
                   onClick={onClose}
-                  variant="outline"
-                  className="flex-1"
+                  className={`h-8 px-3 rounded-md text-xs font-medium transition-colors ${
+                    L ? "text-[#4b5563] hover:bg-black/[0.04]" : "text-[#c9ced6] hover:bg-white/[0.05]"
+                  }`}
                 >
                   {t.common.close}
-                </Button>
+                </button>
+                <button
+                  type="submit"
+                  className="h-8 px-3 rounded-md text-xs font-medium bg-[#e03e2d] hover:bg-[#c93324] text-white transition-colors"
+                >
+                  {t.common.save}
+                </button>
               </div>
             </form>
           </div>
@@ -859,8 +835,8 @@ function DashboardContent() {
             >
               {/* Même wordmark que l'éditeur : « Zed » en dégradé + BETA */}
               <div data-tauri-drag-region className="relative inline-block select-none">
-                <h1 data-tauri-drag-region className="text-xl font-bold">
-                  <span className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 bg-clip-text text-transparent">Zed</span><span className={isLight ? 'text-slate-900' : 'text-white'}>Suite</span>
+                <h1 data-tauri-drag-region className="text-[15px] font-semibold tracking-tight">
+                  <span className={isLight ? 'text-[#d63626]' : 'text-[#e03e2d]'}>Zed</span><span className={isLight ? 'text-slate-900' : 'text-[#f1f3f5]'}>Suite</span>
                 </h1>
               </div>
             </div>
@@ -920,14 +896,11 @@ function DashboardContent() {
               du titre et la langue du bouton. Sous 640 px les trois blocs
               s'empilent. */}
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-4">
-            <div className="flex flex-col gap-0.5">
-              <div className="flex items-baseline gap-3">
-                <h3 className={`text-sm font-bold uppercase tracking-widest ${subText ?? (isLight ? 'text-slate-900' : 'text-slate-300')}`}>{t.dashboard.recentFiles}</h3>
-                <span className={`text-xs tabular-nums ${subText ?? (isLight ? 'text-slate-700' : 'text-slate-500')}`}>{filteredFiles.length}</span>
-              </div>
-              {/* Poids du dossier projets, juste sous le titre */}
+            <div className="flex items-baseline gap-3">
+              <h3 className={`text-lg font-semibold tracking-tight ${subText ?? (isLight ? 'text-slate-900' : 'text-[#f1f3f5]')}`}>{t.dashboard.recentFiles}</h3>
+              <span className={`text-xs tabular-nums ${subText ?? (isLight ? 'text-slate-600' : 'text-[#98a0ae]')}`}>{filteredFiles.length}</span>
               {projectsSize !== null && (
-                <span className={`inline-flex items-center gap-1 text-xs tabular-nums ${subText ?? (isLight ? 'text-slate-700' : 'text-slate-500')}`}>
+                <span className={`inline-flex items-center gap-1 text-xs tabular-nums ${subText ?? (isLight ? 'text-slate-500' : 'text-[#6b7280]')}`}>
                   <HardDrive className="w-3 h-3" />
                   {formatBytes(projectsSize, language)}
                 </span>
@@ -951,11 +924,10 @@ function DashboardContent() {
 
             <Button
               onClick={handleUploadClick}
-              className="sm:justify-self-end bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white shadow-lg shadow-red-500/25 group"
+              className="sm:justify-self-end h-9 px-4 rounded-md bg-[#e03e2d] hover:bg-[#c93324] text-white font-medium text-sm shadow-none transition-colors"
             >
-              <Upload className="w-4 h-4 mr-2" />
-              <span>{t.dashboard.upload}</span>
-              <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+              <Plus className="w-4 h-4 mr-2" />
+              <span>{t.dashboard.newProject}</span>
             </Button>
           </div>
         </div>
@@ -966,148 +938,156 @@ function DashboardContent() {
         {/* Recent projects — vehicle-style card grid (Autotuner-inspired) */}
         <div style={{ animation: 'slideInFromBottom 0.5s ease-out 0.2s backwards' }}>
           {files.length === 0 ? (
-            <div className="text-center py-16 rounded-2xl border border-dashed border-white/[0.08]">
-              <div className="w-20 h-20 rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mx-auto mb-4">
-                <FileText className="w-10 h-10 text-slate-600" />
+            <div className={`py-20 flex flex-col items-center text-center rounded-md border border-dashed ${isLight ? 'border-black/[0.12]' : 'border-white/[0.10]'}`}>
+              <div className={`w-10 h-10 rounded-md border flex items-center justify-center mb-3 ${isLight ? 'border-black/10 bg-black/[0.03] text-[#4b5563]' : 'border-white/10 bg-white/[0.03] text-[#98a0ae]'}`}>
+                <FileText className="w-5 h-5" />
               </div>
-              <h4 className="text-lg font-semibold text-slate-300 mb-2">{t.dashboard.noFiles}</h4>
-              <p className="text-slate-500">{t.dashboard.startUpload}</p>
+              <h4 className={`text-sm font-medium mb-1 ${isLight ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>{t.dashboard.noFiles}</h4>
+              <p className={`text-xs ${isLight ? 'text-[#6b7280]' : 'text-[#98a0ae]'}`}>{t.dashboard.startUpload}</p>
             </div>
           ) : filteredFiles.length === 0 ? (
-            <div className="text-center py-16 rounded-2xl border border-dashed border-white/[0.08]">
-              <div className="w-20 h-20 rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mx-auto mb-4">
-                <Search className="w-10 h-10 text-slate-600" />
+            <div className={`py-20 flex flex-col items-center text-center rounded-md border border-dashed ${isLight ? 'border-black/[0.12]' : 'border-white/[0.10]'}`}>
+              <div className={`w-10 h-10 rounded-md border flex items-center justify-center mb-3 ${isLight ? 'border-black/10 bg-black/[0.03] text-[#4b5563]' : 'border-white/10 bg-white/[0.03] text-[#98a0ae]'}`}>
+                <Search className="w-5 h-5" />
               </div>
-              <h4 className="text-lg font-semibold text-slate-300 mb-2">{t.dashboard.noResults}</h4>
-              <p className="text-slate-500">{t.dashboard.noMatchingFiles} "{searchQuery}"</p>
+              <h4 className={`text-sm font-medium mb-1 ${isLight ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>{t.dashboard.noResults}</h4>
+              <p className={`text-xs ${isLight ? 'text-[#6b7280]' : 'text-[#98a0ae]'}`}>{t.dashboard.noMatchingFiles} "{searchQuery}"</p>
             </div>
           ) : (
             <>
               <div
-                className={`space-y-3 transition-all duration-150 ${pageTransition ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}
+                className={`rounded-md border overflow-hidden divide-y transition-all duration-150 ${
+                  isLight
+                    ? 'bg-white border-black/[0.09] divide-black/[0.06]'
+                    : onCustomDark
+                      ? 'bg-[#101217]/85 border-white/[0.12] divide-white/[0.07]'
+                      : 'bg-[#14161b] border-white/[0.08] divide-white/[0.06]'
+                } ${pageTransition ? 'opacity-0 translate-y-1' : 'opacity-100 translate-y-0'}`}
               >
+                {/* Column header row */}
+                <div className={`hidden md:grid md:grid-cols-[minmax(0,2fr)_110px_130px_minmax(0,1.4fr)_86px_136px] items-center gap-4 px-4 h-9 text-[11px] font-medium ${isLight ? 'bg-black/[0.025] text-[#6b7280]' : 'bg-[#101216] text-[#7c8494]'}`}>
+                  <span>Project</span>
+                  <span>ECU</span>
+                  <span>Vehicle</span>
+                  <span>Hardware / Software</span>
+                  <span className="text-right">Versions</span>
+                  <span className="text-right">Actions</span>
+                </div>
+
                 {paginatedFiles.map((file) => {
                   const iconStyles = getStageIconStyles(file.stage, isLight);
                   return (
                     <div
                       key={file.id}
-                      className={`group flex items-center justify-between p-4 rounded-xl transition-all cursor-pointer ${isLight ? 'bg-white/60 border border-black/[0.08] hover:bg-white/90 hover:border-black/[0.16] shadow-sm' : onCustomDark ? 'bg-[#0d1017]/45 border border-white/[0.12] hover:bg-[#0d1017]/60 hover:border-white/[0.2]' : 'bg-white/[0.03] border border-white/[0.07] hover:bg-white/[0.06] hover:border-white/[0.14]'}`}
+                      className={`group grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_110px_130px_minmax(0,1.4fr)_86px_136px] items-center gap-3 md:gap-4 px-4 py-3 transition-colors cursor-pointer ${
+                        isLight
+                          ? 'hover:bg-black/[0.03]'
+                          : 'hover:bg-[#1a1d24]'
+                      }`}
                       onClick={() => handleOpenProject(file)}
                     >
-                      <div className="flex items-center gap-4 flex-1 min-w-0">
-                        <div className={`w-12 h-12 rounded-xl ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
+                      {/* Project name + date + stage mark */}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-8 h-8 rounded flex-shrink-0 ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
                           {iconStyles.stageNumber ? (
-                            <span className="text-xl font-bold" style={{ fontStyle: 'italic' }}>
-                              <span className={isLight ? "text-slate-900" : "text-white"}>ST</span>
+                            <span className="text-[11px] font-semibold tracking-tight tabular-nums">
+                              <span className={isLight ? "text-slate-900" : "text-white"}>S</span>
                               <span className={iconStyles.numberColor}>{iconStyles.stageNumber}</span>
                             </span>
                           ) : (
-                            <ZedFileIcon className="w-5 h-5" barColor={isLight ? "#334155" : "#ffffff"} />
+                            <ZedFileIcon className="w-4 h-4" barColor={isLight ? "#334155" : "#d1d5db"} />
                           )}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className={`font-semibold transition-colors truncate ${isLight ? 'text-slate-900' : 'text-white'}`} title={file.project_name || file.original_name}>
+                        <div className="min-w-0">
+                          <h4 className={`text-sm font-medium truncate ${isLight ? 'text-slate-900' : 'text-[#f1f3f5]'}`} title={file.project_name || file.original_name}>
                             {file.project_name || file.original_name}
                           </h4>
-                          <div className="flex items-center gap-3 mt-1">
-                            <span className={`text-xs ${subText ?? 'text-slate-500'}`}>
-                              {new Date(file.created).toLocaleDateString("fr-FR")}
-                            </span>
-                            {file.customer && (
-                              <span className={`flex items-center gap-1 text-xs font-medium ${subText ?? (isLight ? "text-slate-700" : "text-slate-300")}`}>
-                                <User className={`w-3 h-3 ${subText ?? "text-slate-500"}`} />
-                                {file.customer}
-                              </span>
-                            )}
-                            {file.ecu_type && (
-                              <span className={`text-xs px-2 py-0.5 rounded-full text-white ${isLight ? "bg-gradient-to-r from-red-600 via-red-500 to-orange-500 border border-red-600/50" : "bg-gradient-to-r from-red-600/50 via-red-500/50 to-orange-500/50 border border-red-500/40"}`}>
-                                {file.ecu_type}
-                              </span>
-                            )}
-                            {file.vehicle_brand && (
-                              <span className={`text-xs ${subText ?? 'text-slate-400'}`}>
-                                {file.vehicle_brand}
-                              </span>
-                            )}
-                            {file.year && (
-                              <span className={`text-xs ${subText ?? 'text-slate-400'}`}>
-                                {file.year}
-                              </span>
-                            )}
-                            {file.hardware_version && (
-                              <span className={`text-xs ml-4 ${subText ?? 'text-slate-400'}`}>
-                                HW: {file.hardware_version}
-                              </span>
-                            )}
-                            {file.software_version && (
-                              <span className={`text-xs ${subText ?? 'text-slate-400'}`}>
-                                SW: {file.software_version}
-                              </span>
-                            )}
-                          </div>
+                          <p className={`text-[11px] tabular-nums ${subText ?? (isLight ? 'text-slate-500' : 'text-[#7c8494]')}`}>
+                            {new Date(file.created).toLocaleDateString("fr-FR")}
+                            {file.customer ? `  ${file.customer}` : ''}
+                          </p>
                         </div>
                       </div>
 
-                      {/* Bloc de droite jamais compressé ni replié : c'est le nom
-                          du projet (tronqué) qui absorbe le manque de place */}
-                      <div className="flex items-center gap-2 flex-shrink-0 whitespace-nowrap">
-                        <div className={`px-2.5 py-0.5 rounded-full border ${isLight ? 'border-black/[0.10] bg-black/[0.05]' : 'border-white/[0.08] bg-white/[0.05]'}`}>
-                          <span className={`text-xs tabular-nums ${subText ?? (isLight ? 'text-slate-500' : 'text-slate-400')}`}>
-                            {t.dashboard.versions} : <span className={subText ?? (isLight ? 'text-slate-900' : 'text-slate-200')}>{versionCounts[file.id] || 1}</span>
+                      {/* ECU */}
+                      <div className="flex items-center">
+                        {file.ecu_type ? (
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium font-mono tabular-nums ${
+                            isLight
+                              ? 'bg-black/[0.04] text-[#374151] border border-black/[0.10]'
+                              : 'bg-white/[0.05] text-[#c9ced6] border border-white/[0.10]'
+                          }`}>
+                            {file.ecu_type}
                           </span>
-                        </div>
-                        {/* Actions groupées dans une pastille — même langage que
-                            la pastille Versions, atténuée au repos */}
-                        <div className={`flex items-center rounded-full border overflow-hidden opacity-70 group-hover:opacity-100 transition-opacity ${isLight ? 'border-black/[0.12] bg-black/[0.04]' : 'border-white/[0.08] bg-white/[0.04]'}`}>
-                          <button
-                            className={`h-7 w-9 flex items-center justify-center transition-colors ${isLight ? (onCustomLight ? 'text-slate-900 hover:text-black hover:bg-black/10' : 'text-slate-500 hover:text-black hover:bg-black/10') : darkIcon}`}
-                            title={t.projectInfo?.title || "Project info"}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedFileInfo(file);
-                            }}
-                          >
-                            <MoreVertical className="w-4 h-4" />
-                          </button>
-                          <div className={`w-px h-4 ${isLight ? 'bg-black/[0.12]' : 'bg-white/[0.08]'}`} />
-                          <button
-                            className={`h-7 w-9 flex items-center justify-center transition-colors ${isLight ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-500/10' : 'text-blue-400 hover:text-blue-300 hover:bg-blue-500/10'}`}
-                            title={t.dashboard.powerTitle}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPowerFile(file);
-                            }}
-                          >
-                            <Gauge className="w-4 h-4" />
-                          </button>
-                          <div className={`w-px h-4 ${isLight ? 'bg-black/[0.12]' : 'bg-white/[0.08]'}`} />
-                          <button
-                            className={`h-7 w-9 flex items-center justify-center transition-colors ${isLight ? (onCustomLight ? 'text-slate-900 hover:text-black hover:bg-black/10' : 'text-slate-500 hover:text-black hover:bg-black/10') : darkIcon}`}
-                            title={t.dashboard.openFolder}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              store.openProjectDir(file.id).catch(() => {});
-                            }}
-                          >
-                            <FolderOpen className="w-4 h-4" />
-                          </button>
-                          <div className={`w-px h-4 ${isLight ? 'bg-black/[0.12]' : 'bg-white/[0.08]'}`} />
-                          <button
-                            className="h-7 w-9 flex items-center justify-center text-red-500/90 hover:text-white hover:bg-red-500/70 transition-colors"
-                            title={t.dashboard.delete}
-                            onClick={(e) => handleDeleteProject(file, e)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                        ) : (
+                          <span className={`text-xs ${isLight ? 'text-slate-400' : 'text-[#525866]'}`}>—</span>
+                        )}
+                      </div>
+
+                      {/* Vehicle */}
+                      <div className={`text-xs truncate ${subText ?? (isLight ? 'text-slate-700' : 'text-[#b6bcc8]')}`}>
+                        {[file.vehicle_brand, file.year].filter(Boolean).join(" ") || "—"}
+                      </div>
+
+                      {/* HW / SW */}
+                      <div className={`text-[11px] font-mono tabular-nums truncate ${subText ?? (isLight ? 'text-slate-600' : 'text-[#98a0ae]')}`}>
+                        {file.hardware_version || file.software_version
+                          ? `${file.hardware_version ?? "—"} / ${file.software_version ?? "—"}`
+                          : "—"}
+                      </div>
+
+                      {/* Versions */}
+                      <div className={`text-xs tabular-nums md:text-right ${subText ?? (isLight ? 'text-slate-700' : 'text-[#cbd0da]')}`}>
+                        {versionCounts[file.id] || 1}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center md:justify-end gap-0.5 flex-shrink-0 opacity-75 group-hover:opacity-100 transition-opacity">
+                        <button
+                          className={`h-7 w-7 rounded flex items-center justify-center transition-colors ${isLight ? 'text-slate-500 hover:text-[#b82c1e] hover:bg-[#e03e2d]/[0.08]' : 'text-[#8b93a2] hover:text-[#f06a5a] hover:bg-[#e03e2d]/12'}`}
+                          title={t.dashboard.powerTitle}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPowerFile(file);
+                          }}
+                        >
+                          <Gauge className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          className={`h-7 w-7 rounded flex items-center justify-center transition-colors ${isLight ? 'text-slate-500 hover:text-slate-900 hover:bg-black/[0.06]' : 'text-[#8b93a2] hover:text-white hover:bg-white/[0.08]'}`}
+                          title={t.dashboard.openFolder}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            store.openProjectDir(file.id).catch(() => {});
+                          }}
+                        >
+                          <FolderOpen className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          className={`h-7 w-7 rounded flex items-center justify-center transition-colors ${isLight ? 'text-slate-400 hover:text-[#b82c1e] hover:bg-[#e03e2d]/[0.08]' : 'text-[#8b93a2] hover:text-[#f06a5a] hover:bg-[#e03e2d]/12'}`}
+                          title={t.dashboard.delete}
+                          onClick={(e) => handleDeleteProject(file, e)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          className={`h-7 w-7 rounded flex items-center justify-center transition-colors ${isLight ? 'text-slate-500 hover:text-slate-900 hover:bg-black/[0.06]' : 'text-[#8b93a2] hover:text-white hover:bg-white/[0.08]'}`}
+                          title={t.projectInfo?.title || "Project info"}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedFileInfo(file);
+                          }}
+                        >
+                          <MoreVertical className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              {/* Pagination */}
-              {filteredFiles.length > 0 && (
+              {/* Pagination (only shown when needed) */}
+              {(totalPages > 1 || filteredFiles.length > itemsPerPage) && (
                 <div className="flex items-center justify-between mt-6">
                   <div className="flex-1" />
 
@@ -1134,7 +1114,7 @@ function DashboardContent() {
                             onClick={() => handlePageChange(page)}
                             className={`w-8 h-8 p-0 ${
                               currentPage === page
-                                ? 'bg-gradient-to-r from-red-600 via-red-500 to-orange-500 text-white'
+                                ? 'bg-[#e03e2d] text-white'
                                 : (isLight ? `${paginationText} hover:text-black hover:bg-black/10` : `${onCustomDark ? 'text-white' : 'text-slate-400'} hover:text-white hover:bg-white/5`)
                             }`}
                           >
@@ -1240,46 +1220,45 @@ function DashboardContent() {
           onClick={handleCloseDeleteConfirmModal}
         >
           <div
-            className="rounded-lg shadow-2xl p-6 max-w-md w-full mx-4 border"
+            className={`w-full max-w-sm mx-4 border rounded-lg ${isLight ? "border-black/[0.09]" : "border-white/[0.09]"}`}
             style={{
               ...(isLight ? MODAL_GLASS_LIGHT : MODAL_GLASS),
               animation: isClosingDeleteConfirmModal ? 'scaleOut 0.2s ease-out forwards' : 'scaleIn 0.2s ease-out forwards'
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 rounded-full bg-red-500/20">
-                <AlertTriangle className="w-6 h-6 text-red-500" />
+            <div className={`flex items-center gap-3 px-5 py-4 border-b ${isLight ? "border-black/[0.09]" : "border-white/[0.09]"}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${isLight ? "border-[#d63626]/25 bg-[#d63626]/[0.06] text-[#b82c1e]" : "border-[#e03e2d]/30 bg-[#e03e2d]/[0.12] text-[#f06a5a]"}`}>
+                <AlertTriangle className="h-4 w-4" />
               </div>
-              <h3 className={`text-lg font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              <h3 className={`text-sm font-semibold tracking-tight ${isLight ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>
                 {t.dashboard.deleteConfirmTitle}
               </h3>
             </div>
-            <p className={`mb-2 ${isLight ? 'text-slate-800' : 'text-white/90'}`}>
-              {t.dashboard.confirmDelete} &quot;{(() => {
-                const name = fileToDelete.project_name || fileToDelete.original_name || "";
-                return name.length > 45 ? name.slice(0, 45) + "…" : name;
-              })()}&quot; ?
-            </p>
-            <p className={`mb-6 text-sm ${isLight ? 'text-slate-600' : 'text-white/60'}`}>
-              {t.dashboard.deleteWarning}
-            </p>
-            <div className="flex gap-3 justify-end">
-              <Button
-                variant="ghost"
-                size="sm"
-                className={`h-9 px-4 ${isLight ? 'text-slate-700 hover:text-black hover:bg-black/10' : 'text-white/70 hover:text-white hover:bg-white/10'}`}
+            <div className="px-5 py-4">
+              <p className={`text-xs leading-relaxed mb-1.5 ${isLight ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>
+                {t.dashboard.confirmDelete} &quot;{(() => {
+                  const name = fileToDelete.project_name || fileToDelete.original_name || "";
+                  return name.length > 45 ? name.slice(0, 45) + "…" : name;
+                })()}&quot; ?
+              </p>
+              <p className={`text-xs leading-relaxed ${isLight ? 'text-[#6b7280]' : 'text-[#98a0ae]'}`}>
+                {t.dashboard.deleteWarning}
+              </p>
+            </div>
+            <div className={`flex justify-end gap-2 px-5 py-3 border-t ${isLight ? "border-black/[0.09]" : "border-white/[0.09]"}`}>
+              <button
                 onClick={handleCloseDeleteConfirmModal}
+                className={`h-8 px-3 rounded-md text-xs font-medium transition-colors ${isLight ? 'text-[#4b5563] hover:bg-black/[0.04]' : 'text-[#c9ced6] hover:bg-white/[0.05]'}`}
               >
                 {t.dashboard.cancel}
-              </Button>
-              <Button
-                size="sm"
-                className="h-9 px-6 text-white bg-gradient-to-r from-red-700 via-red-600 to-red-500 hover:from-red-600 hover:via-red-500 hover:to-red-400 transition-all duration-300"
+              </button>
+              <button
                 onClick={handleConfirmDelete}
+                className="h-8 px-3 rounded-md text-xs font-medium text-white bg-[#e03e2d] hover:bg-[#c93324] transition-colors"
               >
                 {t.dashboard.delete}
-              </Button>
+              </button>
             </div>
           </div>
         </div>
@@ -1305,70 +1284,90 @@ function DashboardContent() {
       />
 
       {/* Help / About Modal */}
-      {showAbout && (
+      {showAbout && (() => {
+        const L = isLight;
+        const ink = L ? "text-[#111827]" : "text-[#f1f3f5]";
+        const muted = L ? "text-[#4b5563]" : "text-[#98a0ae]";
+        const hairline = L ? "border-black/[0.09]" : "border-white/[0.09]";
+        const linkCls = `underline underline-offset-2 ${L ? "text-[#111827] hover:text-[#e03e2d]" : "text-[#f1f3f5] hover:text-[#f06a5a]"}`;
+        return (
         <div
           className="fixed inset-0 flex items-center justify-center backdrop-blur-sm z-[100]"
           style={{ backgroundColor: '#000000a2', animation: 'fadeIn 0.2s ease-out forwards' }}
           onClick={() => setShowAbout(false)}
         >
           <div
-            className="rounded-lg shadow-2xl p-6 max-w-5xl w-full mx-4 border max-h-[85vh] overflow-y-auto"
+            className={`w-full max-w-2xl mx-4 border rounded-lg max-h-[85vh] overflow-y-auto ${hairline}`}
             style={{ ...(theme === "light" ? MODAL_GLASS_LIGHT : MODAL_GLASS), animation: 'scaleIn 0.2s ease-out forwards' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3 mb-4">
-              <img src="/zedsuite-icon.svg" alt="ZedSuite" className="w-10 h-10 object-contain" />
-              <div>
-                <h3 className={`text-lg font-semibold leading-tight ${theme === "light" ? "text-slate-900" : "text-white"}`}>ZedSuite</h3>
-                <p className={`text-xs ${theme === "light" ? "text-slate-500" : "text-slate-400"}`}>{appVersion ? `v${appVersion}` : 'ZedSuite'} — Open source, GPL-3.0</p>
+            <div className={`flex items-center gap-3 px-5 py-4 border-b ${hairline}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${L ? "border-black/10 bg-black/[0.04]" : "border-white/10 bg-white/[0.05]"}`}>
+                <img src="/zedsuite-icon.svg" alt="" className="w-5 h-5 object-contain" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className={`text-base font-semibold leading-6 tracking-tight ${ink}`}>ZedSuite</h3>
+                <p className={`text-xs ${muted}`}>{appVersion ? `v${appVersion}` : 'ZedSuite'} — Open source, GPL-3.0</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAbout(false)}
+                aria-label="Close"
+                className={`p-1.5 rounded-md transition-colors ${L ? "text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]" : "text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]"}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-5 py-4">
+              <p className={`text-xs leading-relaxed mb-4 ${muted}`}>{t.appInfo.intro}</p>
+              <h4 className={`text-[11px] font-medium uppercase tracking-wider mb-2 ${muted}`}>{t.appInfo.whatYouCanDo}</h4>
+              {/* La grille se remplit ligne par ligne : le dyno (feature4) est
+                  rendu en dernier pour occuper le bas du groupe */}
+              <div className={`text-xs grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 pb-4 border-b ${muted} ${hairline}`}>
+                <p>• {t.appInfo.feature1}</p>
+                <p>• {t.appInfo.feature2}</p>
+                <p>• {t.appInfo.feature3}</p>
+                <p>• {t.appInfo.feature5}</p>
+                <p>• {t.appInfo.feature6}</p>
+                <p>• {t.appInfo.feature7}</p>
+                <p>• {t.appInfo.feature8}</p>
+                <p>• {t.appInfo.feature4}</p>
+              </div>
+              <div className={`pt-4 pb-4 border-b ${hairline}`}>
+                <p className={`text-xs font-medium mb-1 ${ink}`}>{t.appInfo.updatesTitle}</p>
+                <p className={`text-xs leading-relaxed ${muted}`}>{t.appInfo.updatesText}</p>
+                {/* Liste complète des mises à jour, avec le détail de chacune (sur demande) */}
+                <p className={`text-xs mt-2 ${muted}`}>
+                  {t.updateDialog.allReleases}{" "}
+                  <button type="button" onClick={() => void openExternal(ZEDSUITE_RELEASES_URL)} className={linkCls}>github.com/LeZed97/ZedSuite/releases</button>
+                </p>
+              </div>
+              <div className={`pt-4 text-xs leading-relaxed ${muted}`}>
+                <p className={`text-xs font-medium mb-1 ${ink}`}>{t.appInfo.feedbackTitle}</p>
+                <p>{t.appInfo.feedbackText}</p>
+                <p className="mt-1.5">Source code: <button type="button" onClick={() => void openExternal(ZEDSUITE_REPO_URL)} className={linkCls}>github.com/LeZed97/ZedSuite</button></p>
               </div>
             </div>
-            <p className={`text-sm mb-4 ${theme === "light" ? "text-slate-700" : "text-white/80"}`}>{t.appInfo.intro}</p>
-            <h4 className={`text-sm font-semibold mb-2 ${theme === "light" ? "text-slate-900" : "text-white"}`}>{t.appInfo.whatYouCanDo}</h4>
-            {/* La grille se remplit ligne par ligne : le dyno (feature4) est
-                rendu en dernier pour occuper le bas du groupe */}
-            <div className={`text-sm grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 mb-4 ${theme === "light" ? "text-slate-600" : "text-white/60"}`}>
-              <p>• {t.appInfo.feature1}</p>
-              <p>• {t.appInfo.feature2}</p>
-              <p>• {t.appInfo.feature3}</p>
-              <p>• {t.appInfo.feature5}</p>
-              <p>• {t.appInfo.feature6}</p>
-              <p>• {t.appInfo.feature7}</p>
-              <p>• {t.appInfo.feature8}</p>
-              <p>• {t.appInfo.feature4}</p>
-            </div>
-            <div className={`rounded-md border p-3 mb-3 ${theme === "light" ? "border-black/[0.08] bg-black/[0.04]" : "border-white/[0.08] bg-white/[0.03]"}`}>
-              <p className={`text-sm font-semibold mb-1 ${theme === "light" ? "text-slate-900" : "text-white"}`}>{t.appInfo.updatesTitle}</p>
-              <p className={`text-sm ${theme === "light" ? "text-slate-600" : "text-white/60"}`}>{t.appInfo.updatesText}</p>
-              {/* Liste complète des mises à jour, avec le détail de chacune (sur demande) */}
-              <p className={`text-sm mt-2 ${theme === "light" ? "text-slate-600" : "text-white/60"}`}>
-                {t.updateDialog.allReleases}{" "}
-                <button type="button" onClick={() => void openExternal(ZEDSUITE_RELEASES_URL)} className={`underline underline-offset-2 ${theme === "light" ? "text-slate-800 hover:text-black" : "text-white/80 hover:text-white"}`}>github.com/LeZed97/ZedSuite/releases</button>
-              </p>
-            </div>
-            <div className={`text-sm mb-5 ${theme === "light" ? "text-slate-600" : "text-white/60"}`}>
-              <p className={`font-semibold mb-1 ${theme === "light" ? "text-slate-900" : "text-white"}`}>{t.appInfo.feedbackTitle}</p>
-              <p>{t.appInfo.feedbackText}</p>
-              <p className="mt-1.5">Source code: <button type="button" onClick={() => void openExternal(ZEDSUITE_REPO_URL)} className={`underline underline-offset-2 ${theme === "light" ? "text-slate-800 hover:text-black" : "text-white/80 hover:text-white"}`}>github.com/LeZed97/ZedSuite</button></p>
-            </div>
-            <div className="relative flex justify-end items-center">
-              {/* Logo ZedPerf centré en bas — noir/rouge en clair, blanc/rouge en sombre */}
+
+            <div className={`flex items-center justify-between gap-3 px-5 py-3 border-t ${hairline}`}>
               <img
                 src={theme === "light" ? "/zedperf-light.png" : "/zedperf-dark.png"}
                 alt="ZedPerf"
-                className="absolute left-1/2 -translate-x-1/2 h-6 w-auto object-contain pointer-events-none select-none"
+                className="h-5 w-auto object-contain pointer-events-none select-none"
               />
-              <Button
-                size="sm"
-                className="h-9 px-6 text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400"
+              <button
+                type="button"
                 onClick={() => setShowAbout(false)}
+                className="h-8 px-3 rounded-md text-xs font-medium text-white bg-[#e03e2d] hover:bg-[#c93324] transition-colors"
               >
                 {t.common?.close || "Close"}
-              </Button>
+              </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       <style jsx>{`
         @keyframes fadeIn {

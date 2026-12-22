@@ -81,12 +81,12 @@ export function PromptModal({
       >
         <div className="border rounded-lg p-6" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-full bg-orange-500/20">
-              <Pencil className="w-5 h-5 text-orange-500" />
+            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${L ? "border-black/10 bg-black/[0.04]" : "border-white/10 bg-white/[0.05]"}`}>
+              <Pencil className={`h-4 w-4 ${L ? "text-[#4b5563]" : "text-[#98a0ae]"}`} />
             </div>
-            <h3 className={`text-lg font-semibold ${L ? "text-slate-900" : "text-white"}`}>{title}</h3>
+            <h3 className={`text-base font-semibold tracking-tight ${L ? "text-[#111827]" : "text-[#f1f3f5]"}`}>{title}</h3>
           </div>
-          {description && <p className={`mb-4 text-sm ${L ? "text-slate-600" : "text-slate-400"}`}>{description}</p>}
+          {description && <p className={`mb-4 text-sm leading-relaxed ${L ? "text-[#4b5563]" : "text-[#98a0ae]"}`}>{description}</p>}
           <input
             ref={inputRef}
             type={inputType}
@@ -102,15 +102,15 @@ export function PromptModal({
                 onCancel();
               }
             }}
-            className={`w-full px-3 py-2 mb-6 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/50 ${L ? "text-slate-900 bg-black/[0.05] border border-black/20" : "text-white bg-black/15 border border-white/20"}`}
+            className={`w-full px-3 py-2 mb-6 rounded-md text-sm transition-colors focus:outline-none focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 ${L ? "text-slate-900 bg-black/[0.04] border border-black/[0.14]" : "text-white bg-white/[0.04] border border-white/[0.12]"}`}
           />
-          <div className="flex gap-3 justify-end">
+          <div className="flex gap-2 justify-end">
             <Button variant="outline" size="sm" className="h-9 px-4" onClick={onCancel}>
               {cancelLabel}
             </Button>
             <Button
               size="sm"
-              className="h-9 px-6 text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400"
+              className="h-9 px-5 text-white bg-[#e03e2d] hover:bg-[#c93324]"
               onClick={confirm}
             >
               {confirmLabel}

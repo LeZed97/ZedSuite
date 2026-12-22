@@ -28,11 +28,10 @@ interface StyledSelectProps {
 }
 
 /**
- * Dropdown styled exactly like the Add/Fill operation menu in the editor
- * toolbar: a trigger showing the current label + a rotating ChevronDown, and
- * a fixed-positioned panel (dark rgba(0,0,0,0.9) / light rgba(255,255,255,0.98))
- * with hoverable items and a Check on the active one. Closes on outside click,
- * Escape, scroll, and resize.
+ * Dropdown styled like the rest of the instrument chrome: a flat graphite
+ * trigger showing the current label + a rotating ChevronDown, and a
+ * fixed-positioned panel with hoverable items and a Check on the active one.
+ * Closes on outside click, Escape, scroll, and resize.
  */
 export function StyledSelect({
   value,
@@ -131,25 +130,29 @@ export function StyledSelect({
         id={id}
         onClick={toggleMenu}
         disabled={disabled}
-        className={`px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 outline-none transition-colors ${
-          disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        className={`h-8 pl-3 pr-2.5 rounded-md text-sm flex items-center justify-between gap-2 transition-colors ${
+          disabled ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
+        } ${
+          isLight
+            ? "bg-white border border-black/[0.14] text-[#111827] hover:bg-black/[0.03]"
+            : "bg-white/[0.03] border border-white/[0.10] text-[#e5e7eb] hover:bg-white/[0.06]"
         } ${className}`}
-        style={{
-          background: isLight ? "rgba(0, 0, 0, 0.05)" : "rgba(0, 0, 0, 0.15)",
-          border: isLight ? "1px solid rgba(0, 0, 0, 0.15)" : "1px solid rgba(255, 255, 255, 0.2)",
-          color: isLight ? "#000000" : "#ffffff",
-        }}
       >
         <span className="truncate">{selected ? selected.label : ""}</span>
         <ChevronDown
-          className={`w-3 h-3 flex-shrink-0 transition-transform duration-150 ${isOpen ? "rotate-180" : ""}`}
+          className={`w-3.5 h-3.5 flex-shrink-0 transition-transform duration-150 ${
+            isLight ? "text-[#6b7280]" : "text-[#98a0ae]"
+          } ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
 
       {menuPos && createPortal(
         <div
           ref={panelRef}
-          className="rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 text-[12px] overflow-y-auto upload-scroll"
+          role="listbox"
+          className="rounded-md p-1 flex flex-col gap-px text-[13px] overflow-y-auto upload-scroll"
           style={{
             position: "fixed",
             left: menuPos.x,
@@ -157,28 +160,35 @@ export function StyledSelect({
             bottom: menuPos.bottomPx,
             maxHeight: menuPos.maxH,
             minWidth: Math.max(menuPos.w, minWidth ?? 0),
-            zIndex: 9999,
-            background: isLight ? "rgba(255, 255, 255, 0.98)" : "rgba(0, 0, 0, 0.9)",
-            border: isLight ? "1px solid rgba(0, 0, 0, 0.15)" : "1px solid rgba(128, 128, 128, 0.5)",
-            color: isLight ? "#000000" : "#ffffff",
+            zIndex: 10000,
+            background: isLight ? "rgba(255, 255, 255, 0.98)" : "rgba(20, 22, 27, 0.98)",
+            border: isLight
+              ? "1px solid rgba(15, 23, 42, 0.12)"
+              : "1px solid rgba(255, 255, 255, 0.10)",
+            boxShadow: isLight
+              ? "0 10px 28px rgba(15, 23, 42, 0.14)"
+              : "0 10px 28px rgba(0, 0, 0, 0.45)",
+            color: isLight ? "#111827" : "#f1f3f5",
           }}
         >
           {options.map((opt) => (
             <button
               key={opt.value}
               type="button"
-              className={`px-3 py-1.5 text-left rounded transition-colors flex items-center justify-between gap-2 ${
-                isLight ? "hover:bg-black/10" : "hover:bg-white/10"
-              } ${
-                value === opt.value ? (isLight ? "bg-black/5" : "bg-white/5") : ""
-              }`}
+              role="option"
+              aria-selected={value === opt.value}
+              className={`px-2.5 py-1.5 text-left rounded-[4px] transition-colors flex items-center justify-between gap-3 ${
+                isLight ? "hover:bg-black/[0.05]" : "hover:bg-white/[0.06]"
+              } ${value === opt.value ? (isLight ? "bg-black/[0.04]" : "bg-white/[0.05]") : ""}`}
               onClick={() => {
                 onChange(opt.value);
                 setMenuPos(null);
               }}
             >
               {opt.label}
-              {value === opt.value && <Check className="w-3 h-3 flex-shrink-0" />}
+              {value === opt.value && (
+                <Check className={`w-3.5 h-3.5 flex-shrink-0 ${isLight ? "text-[#d63626]" : "text-[#f06a5a]"}`} />
+              )}
             </button>
           ))}
         </div>,

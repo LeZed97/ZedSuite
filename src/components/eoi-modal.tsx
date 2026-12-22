@@ -183,8 +183,8 @@ export function EoiModal({ file, live, onMinWidthChange, onContentHeightChange }
   };
   const unitLabel = unit === "atdc" ? t.eoiModal.unitAtdc : t.eoiModal.unitBtdc;
 
-  const border = L ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.12)";
-  const muted = L ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.6)";
+  const border = L ? "rgba(15,23,42,0.10)" : "rgba(255,255,255,0.09)";
+  const muted = L ? "#4b5563" : "#98a0ae";
   const headerBg = L ? "rgba(0,0,0,0.04)" : "rgba(255,255,255,0.05)";
   const durationOptions = [
     { value: "auto", label: t.eoiModal.durationAuto },
@@ -193,7 +193,7 @@ export function EoiModal({ file, live, onMinWidthChange, onContentHeightChange }
 
   return (
     <div className="w-full h-full p-4 overflow-y-auto">
-      <div ref={contentRef} style={{ display: "flow-root" }} className={L ? "text-slate-800" : "text-slate-100"}>
+      <div ref={contentRef} style={{ display: "flow-root" }} className={L ? "text-[#111827]" : "text-[#f1f3f5]"}>
         {/* Réglages */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
           {codeblocks.length > 1 && (
@@ -244,11 +244,11 @@ export function EoiModal({ file, live, onMinWidthChange, onContentHeightChange }
               onClick={() => setRefreshTick((n) => n + 1)}
               disabled={loading}
               title={t.dashboard.powerRefresh}
-              className={`ml-auto flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
-                L ? "border-black/10 bg-black/5 text-slate-700 hover:bg-black/10" : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+              className={`ml-auto flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium transition-colors border ${
+                L ? "border-black/[0.12] text-[#374151] hover:bg-black/[0.04]" : "border-white/[0.10] text-[#c9ced6] hover:bg-white/[0.05]"
               } ${loading ? "opacity-60 cursor-wait" : ""}`}
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               {t.dashboard.powerRefresh}
             </button>
           )}
@@ -282,11 +282,11 @@ export function EoiModal({ file, live, onMinWidthChange, onContentHeightChange }
             </div>
 
             {/* Grille régime × quantité, régime décroissant comme dans les fenêtres de maps */}
-            <div className="overflow-auto rounded-lg border" style={{ borderColor: border, maxHeight: 420 }}>
-              <table className="border-collapse text-xs font-mono" style={{ minWidth: "100%" }}>
+            <div className="overflow-auto rounded-md border" style={{ borderColor: border, maxHeight: 420 }}>
+              <table className="border-collapse text-xs font-mono tabular-nums" style={{ minWidth: "100%" }}>
                 <thead>
                   <tr style={{ background: headerBg }}>
-                    <th className="px-2 py-1.5 text-left font-medium sticky left-0 z-10" style={{ background: L ? "#f3f4f6" : "#1a1d27", color: muted, borderBottom: `1px solid ${border}` }}>
+                    <th className="px-2 py-1.5 text-left font-medium sticky left-0 z-10" style={{ background: L ? "#f4f5f7" : "#14161b", color: muted, borderBottom: `1px solid ${border}` }}>
                       rpm \ mg/st
                     </th>
                     {result.iqAxis.map((iq, i) => (
@@ -299,7 +299,7 @@ export function EoiModal({ file, live, onMinWidthChange, onContentHeightChange }
                 <tbody>
                   {result.cells.map((_, i) => result.cells.length - 1 - i).map((r) => (
                     <tr key={r}>
-                      <td className="px-2 py-1 font-medium sticky left-0 z-10" style={{ background: L ? "#f3f4f6" : "#1a1d27", color: muted, borderRight: `1px solid ${border}` }}>
+                      <td className="px-2 py-1 font-medium sticky left-0 z-10" style={{ background: L ? "#f4f5f7" : "#14161b", color: muted, borderRight: `1px solid ${border}` }}>
                         {result.rpmAxis[r]}
                       </td>
                       {result.cells[r].map((cell, c) => {
@@ -312,8 +312,8 @@ export function EoiModal({ file, live, onMinWidthChange, onContentHeightChange }
                             className="px-2 py-1 text-center cursor-default select-none"
                             style={{
                               background: statusTint(cell.status),
-                              outline: isSelected ? `1px solid ${L ? "#000" : "#fff"}` : undefined,
-                              outlineOffset: -1,
+                              outline: isSelected ? `1.5px solid ${L ? "#111827" : "#f1f3f5"}` : undefined,
+                              outlineOffset: -1.5,
                             }}
                           >
                             {fmt(cell.eoiAtdc)}

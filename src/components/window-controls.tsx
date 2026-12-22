@@ -18,6 +18,7 @@ import { isMacOS } from "@/lib/platform";
 // strong : icônes en noir (clair) / blanc (sombre) — image personnalisée, sans pastille
 export function WindowControls(props: { strong?: boolean } = {}) {
   if (isMacOS()) return null;
+  if (typeof window === "undefined" || !(window as any).__TAURI_INTERNALS__) return null;
   return <WindowsControls {...props} />;
 }
 
@@ -87,7 +88,7 @@ function WindowsControls({ strong = false }: { strong?: boolean }) {
       </button>
       <button
         onClick={() => win().close()}
-        className={`h-8 w-10 flex-shrink-0 flex items-center justify-center rounded-md transition-colors hover:text-white hover:bg-red-500/90 ${
+        className={`h-8 w-10 flex-shrink-0 flex items-center justify-center rounded-md transition-colors hover:text-white hover:bg-[#e03e2d] ${
           L ? (strong ? "text-slate-900" : "text-slate-500") : (strong ? "text-white" : "text-slate-400")
         }`}
         title="Close"

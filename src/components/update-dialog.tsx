@@ -38,7 +38,7 @@ export function UpdateDialog({ info, onClose, onSkip }: UpdateDialogProps) {
   const notes = useMemo(() => parseReleaseNotes(info.release_notes || ""), [info.release_notes]);
   const renderInlines = (inlines: NoteInline[]) =>
     inlines.map((part, i) => {
-      if (part.kind === "bold") return <strong key={i} className="font-semibold text-white">{part.text}</strong>;
+      if (part.kind === "bold") return <strong key={i} className="font-semibold text-[#f1f3f5]">{part.text}</strong>;
       if (part.kind === "code") return <code key={i} className="px-1 rounded bg-white/[0.08] font-mono text-[12px]">{part.text}</code>;
       if (part.kind === "issue") {
         return (
@@ -46,7 +46,7 @@ export function UpdateDialog({ info, onClose, onSkip }: UpdateDialogProps) {
             key={i}
             type="button"
             onClick={() => void openExternal(`${ZEDSUITE_ISSUE_URL}${part.number}`)}
-            className="underline underline-offset-2 text-slate-200 hover:text-white"
+            className="underline underline-offset-2 text-[#c9ced6] hover:text-white"
           >
             #{part.number}
           </button>
@@ -113,14 +113,17 @@ export function UpdateDialog({ info, onClose, onSkip }: UpdateDialogProps) {
         className="relative w-full max-w-xl mx-4"
         style={{ animation: "modalExpand 0.2s ease-out forwards" }}
       >
-        <div className="border rounded-lg p-6" style={MODAL_GLASS}>
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-full bg-red-500/20">
-              <Download className="w-6 h-6 text-red-400" />
+        <div className="border rounded-lg overflow-hidden" style={MODAL_GLASS}>
+          {/* Header */}
+          <div className="flex items-start gap-3 px-6 py-5 border-b border-white/[0.09]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#e03e2d]/30 bg-[#e03e2d]/[0.12] text-[#f06a5a]">
+              <Download className="h-4 w-4" />
             </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white">{t.updateDialog.title}</h3>
-              <p className="text-sm text-slate-400">
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold leading-6 tracking-tight text-[#f1f3f5]">
+                {t.updateDialog.title}
+              </h3>
+              <p className="mt-0.5 text-sm tabular-nums text-[#98a0ae]">
                 {t.updateDialog.versionLine
                   .replace("{latest}", info.latest_version)
                   .replace("{current}", info.current_version)}
@@ -128,72 +131,77 @@ export function UpdateDialog({ info, onClose, onSkip }: UpdateDialogProps) {
             </div>
           </div>
 
-          {notes.length > 0 && (
-            <div className="mb-5">
-              <p className="mb-1.5 text-xs uppercase tracking-wide text-slate-400">{t.updateDialog.whatsNew}</p>
-              <div className="max-h-80 overflow-y-auto rounded-lg border border-white/[0.08] bg-black/20 px-4 py-3 text-[13px] leading-relaxed text-slate-300">
-                {notes.map((block, i) =>
-                  block.kind === "heading" ? (
-                    <p key={i} className={`text-xs uppercase tracking-wide text-slate-400 ${i === 0 ? "" : "mt-3"} mb-1`}>
-                      {block.text}
-                    </p>
-                  ) : block.kind === "item" ? (
-                    <p key={i} className="flex gap-2 mb-1.5">
-                      <span className="shrink-0 text-slate-500">•</span>
-                      <span>{renderInlines(block.inlines)}</span>
-                    </p>
-                  ) : (
-                    <p key={i} className="mb-1.5">{renderInlines(block.inlines)}</p>
-                  ),
-                )}
+          <div className="px-6 py-5">
+            {notes.length > 0 && (
+              <div className="mb-4">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#98a0ae]">
+                  {t.updateDialog.whatsNew}
+                </p>
+                <div className="max-h-72 overflow-y-auto rounded-md border border-white/[0.08] bg-white/[0.02] px-4 py-3 text-[13px] leading-relaxed text-[#c9ced6]">
+                  {notes.map((block, i) =>
+                    block.kind === "heading" ? (
+                      <p key={i} className={`text-[11px] font-medium uppercase tracking-wider text-[#98a0ae] ${i === 0 ? "" : "mt-3"} mb-1`}>
+                        {block.text}
+                      </p>
+                    ) : block.kind === "item" ? (
+                      <p key={i} className="flex gap-2 mb-1.5">
+                        <span className="shrink-0 text-[#6b7280]">•</span>
+                        <span>{renderInlines(block.inlines)}</span>
+                      </p>
+                    ) : (
+                      <p key={i} className="mb-1.5">{renderInlines(block.inlines)}</p>
+                    ),
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Liste complète des mises à jour (sur demande : pour ceux que le détail intéresse) */}
-          <p className="mb-5 text-xs text-slate-400">
-            {t.updateDialog.allReleases}{" "}
-            <button
-              type="button"
-              onClick={() => void openExternal(ZEDSUITE_RELEASES_URL)}
-              className="underline underline-offset-2 text-slate-200 hover:text-white"
-            >
-              github.com/LeZed97/ZedSuite/releases
-            </button>
-          </p>
-          {downloading && (
-            <div className="mb-5">
-              <div className="flex justify-between text-xs text-slate-400 mb-1.5">
-                <span className="flex items-center gap-1.5">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  {t.updateDialog.downloading}
-                </span>
-                <span>
-                  {pct !== null
-                    ? `${pct}% (${mb(progress.downloaded)} / ${mb(progress.total!)} Mo)`
-                    : `${mb(progress.downloaded)} Mo`}
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-red-600 to-orange-500 transition-all duration-200"
-                  style={{ width: pct !== null ? `${pct}%` : "100%" }}
-                />
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <p className="mb-4 text-sm text-red-400">
-              {t.updateDialog.error} {error}
+            {/* Liste complète des mises à jour (sur demande : pour ceux que le détail intéresse) */}
+            <p className="text-xs text-[#98a0ae]">
+              {t.updateDialog.allReleases}{" "}
+              <button
+                type="button"
+                onClick={() => void openExternal(ZEDSUITE_RELEASES_URL)}
+                className="underline underline-offset-2 text-[#c9ced6] hover:text-white"
+              >
+                github.com/LeZed97/ZedSuite/releases
+              </button>
             </p>
-          )}
 
-          <div className="flex flex-wrap gap-3 justify-end">
+            {downloading && (
+              <div className="mt-4">
+                <div className="flex justify-between text-xs text-[#98a0ae] mb-1.5 tabular-nums">
+                  <span className="flex items-center gap-1.5">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    {t.updateDialog.downloading}
+                  </span>
+                  <span>
+                    {pct !== null
+                      ? `${pct}% (${mb(progress.downloaded)} / ${mb(progress.total!)} Mo)`
+                      : `${mb(progress.downloaded)} Mo`}
+                  </span>
+                </div>
+                <div className="h-1 rounded-full bg-white/[0.08] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#e03e2d] transition-all duration-200"
+                    style={{ width: pct !== null ? `${pct}%` : "100%" }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <p className="mt-3 text-sm text-[#f06a5a]">
+                {t.updateDialog.error} {error}
+              </p>
+            )}
+          </div>
+
+          <div className="px-6 py-4 border-t border-white/[0.09] flex flex-wrap gap-2 justify-end">
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 px-4 text-slate-400 hover:text-white"
+              className="h-9 px-4 text-[#98a0ae] hover:text-white"
               onClick={onSkip}
               disabled={downloading}
             >
@@ -210,7 +218,7 @@ export function UpdateDialog({ info, onClose, onSkip }: UpdateDialogProps) {
             </Button>
             <Button
               size="sm"
-              className="h-9 px-6 text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400"
+              className="h-9 px-5 text-white bg-[#e03e2d] hover:bg-[#c93324]"
               onClick={startUpdate}
               disabled={downloading}
             >

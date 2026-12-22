@@ -52,10 +52,11 @@ export function RoadmapModal({ open, onClose, theme, language, version, labels }
 
   if (!open) return null;
 
-  const textMain = light ? "text-slate-900" : "text-white";
-  const textSoft = light ? "text-slate-600" : "text-white/60";
-  const textBody = light ? "text-slate-700" : "text-white/80";
-  const linkCls = `underline underline-offset-2 ${light ? "text-slate-800 hover:text-black" : "text-white/80 hover:text-white"}`;
+  const textMain = light ? "text-[#111827]" : "text-[#f1f3f5]";
+  const textSoft = light ? "text-[#4b5563]" : "text-[#98a0ae]";
+  const textBody = light ? "text-[#374151]" : "text-[#c9ced6]";
+  const linkCls = `underline underline-offset-2 ${light ? "text-[#1f2937] hover:text-black" : "text-[#c9ced6] hover:text-white"}`;
+  const hairline = light ? "border-black/10" : "border-white/[0.09]";
 
   const renderInline = (text: string, key: string) =>
     parseInline(text).map((seg, i) => {
@@ -87,20 +88,22 @@ export function RoadmapModal({ open, onClose, theme, language, version, labels }
       onClick={onClose}
     >
       <div
-        className="rounded-lg shadow-2xl p-6 max-w-5xl w-full mx-4 border max-h-[85vh] flex flex-col"
+        className="rounded-lg max-w-5xl w-full mx-4 border max-h-[85vh] flex flex-col overflow-hidden"
         style={{ ...(light ? MODAL_GLASS_LIGHT : MODAL_GLASS), animation: "scaleIn 0.2s ease-out forwards" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 mb-3">
+        <div className={`flex items-start gap-3 px-6 py-5 border-b ${hairline}`}>
           {/* Même icône que la fenêtre À propos */}
-          <img src="/zedsuite-icon.svg" alt="ZedSuite" className="w-10 h-10 object-contain" />
+          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${hairline}`}>
+            <img src="/zedsuite-icon.svg" alt="ZedSuite" className="w-5 h-5 object-contain" />
+          </div>
           <div className="min-w-0">
-            <h3 className={`text-lg font-semibold leading-tight ${textMain}`}>{labels.title}</h3>
-            <p className={`text-xs ${textSoft}`}>{version ? `ZedSuite v${version}` : "ZedSuite"} — Open source, GPL-3.0</p>
+            <h3 className={`text-base font-semibold leading-6 tracking-tight ${textMain}`}>{labels.title}</h3>
+            <p className={`text-xs tabular-nums ${textSoft}`}>{version ? `ZedSuite v${version}` : "ZedSuite"} — Open source, GPL-3.0</p>
           </div>
         </div>
 
-        <div className={`flex-1 overflow-y-auto pr-1 text-sm ${textBody}`}>
+        <div className={`flex-1 overflow-y-auto px-6 py-4 text-sm ${textBody}`}>
           {loading && <p className={textSoft}>{labels.loading}</p>}
           {!loading &&
             blocks.map((b, i) => {
@@ -137,7 +140,7 @@ export function RoadmapModal({ open, onClose, theme, language, version, labels }
             })}
         </div>
 
-        <div className="relative flex justify-between items-center mt-4">
+        <div className={`relative flex justify-between items-center px-6 py-4 border-t ${hairline}`}>
           <button type="button" onClick={() => void openExternal(ZEDSUITE_ROADMAP_URL)} className={`text-sm ${linkCls}`}>
             {labels.openOnGithub}
           </button>
@@ -146,11 +149,11 @@ export function RoadmapModal({ open, onClose, theme, language, version, labels }
           <img
             src={light ? "/zedperf-light.png" : "/zedperf-dark.png"}
             alt="ZedPerf"
-            className="absolute left-1/2 -translate-x-1/2 h-6 w-auto object-contain pointer-events-none select-none"
+            className="absolute left-1/2 -translate-x-1/2 h-5 w-auto object-contain pointer-events-none select-none"
           />
           <Button
             size="sm"
-            className="h-9 px-6 text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400"
+            className="h-8 px-4 text-white bg-[#e03e2d] hover:bg-[#c93324]"
             onClick={onClose}
           >
             {labels.close}

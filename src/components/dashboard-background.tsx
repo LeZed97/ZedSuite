@@ -56,7 +56,7 @@ export function useDashboardWallpaper(
   // Les textes s'adaptent à la luminosité du fond effectif (pas au thème seul)
   // — sur une image personnalisée, on suit le thème choisi.
   const isLight = wallpaper === "custom" ? theme === "light" : (wallpaper === "white" || wallpaper === "lines-light");
-  const pageBg = wallpaper === "black" ? "#000000" : isLight ? "#eef1f6" : "#0a0b0f";
+  const pageBg = wallpaper === "black" ? "#000000" : isLight ? "#f4f5f7" : "#0c0d10";
   return { wallpaper: wallpaper as DashboardWallpaper, isLight, pageBg, customWallpaper };
 }
 
@@ -72,26 +72,22 @@ export function DashboardBackground({
   isLight: boolean;
   customWallpaper: string | null;
 }) {
+  const dotGrid = isLight
+    ? `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='1' cy='1' r='1' fill='%230f172a' fill-opacity='0.10'/%3E%3C/svg%3E")`
+    : `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23ffffff' fill-opacity='0.06'/%3E%3C/svg%3E")`;
+
   return (
     <>
-      {/* Fond d'écran du thème par défaut : les traits animés rouge/blanc */}
+      {/* Flat precision-instrument backdrop (no distracting animated fog waves) */}
       {wallpaper === "lines" && (
-        <>
-          <div className="fixed inset-0 z-0" style={{ opacity: 0.45 }}>
-            <FloatingLines
-              linesGradient={['#9a3412', '#7f1d1d', '#312e81']}
-              enabledWaves={['top', 'middle', 'bottom']}
-              lineCount={[6, 8, 6]}
-              lineDistance={[5, 5, 6]}
-              animationSpeed={0.8}
-              interactive={false}
-              parallax={false}
-              parallaxStrength={0.15}
-            />
-          </div>
-          {/* Grain de film par-dessus les traits (texture d'origine) */}
-          <div aria-hidden className="fixed inset-0 z-0 pointer-events-none" style={{ opacity: 0.05, backgroundImage: FILM_GRAIN }} />
-        </>
+        <div
+          aria-hidden
+          className="fixed inset-0 z-0 pointer-events-none"
+          style={{
+            backgroundImage: dotGrid,
+            backgroundSize: "26px 26px",
+          }}
+        />
       )}
       {/* Traits animés, déclinaison claire : canvas inversé en CSS, couleurs
           pré-inversées pour retomber sur orange/rouge/indigo pastel */}
@@ -148,14 +144,14 @@ export function DashboardBackground({
           />
         </>
       )}
-      {/* Fond d'écran par défaut de l'éditeur : trois halos flous + grain */}
+      {/* Fond d'écran par défaut de l'éditeur : grille de points discrète + grain */}
       {wallpaper === "editor" && (
         <>
-          <div aria-hidden className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ opacity: 0.65 }}>
-            <div className="absolute rounded-full" style={{ width: 520, height: 520, left: -120, top: -140, filter: 'blur(90px)', background: 'radial-gradient(circle, #ef444488, transparent 70%)' }} />
-            <div className="absolute rounded-full" style={{ width: 620, height: 620, right: -160, top: 120, filter: 'blur(90px)', background: 'radial-gradient(circle, #2563eb77, transparent 70%)' }} />
-            <div className="absolute rounded-full" style={{ width: 480, height: 480, left: '32%', bottom: -200, filter: 'blur(90px)', background: 'radial-gradient(circle, #7c3aed66, transparent 70%)' }} />
-          </div>
+          <div
+            aria-hidden
+            className="fixed inset-0 z-0 pointer-events-none"
+            style={{ backgroundImage: dotGrid, backgroundSize: "26px 26px" }}
+          />
           <div aria-hidden className="fixed inset-0 z-0 pointer-events-none" style={{ opacity: 0.05, backgroundImage: FILM_GRAIN }} />
         </>
       )}

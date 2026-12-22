@@ -21,48 +21,48 @@ input:-moz-autofill:focus {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 7% 7%/20%;
+    --background: 220 14% 96%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 0 7% 7%/20%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 7% 7%/20%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 0 0% 0% / 0%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 6 70% 49%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 92%;
+    --secondary-foreground: 222 47% 15%;
+    --muted: 220 14% 92%;
+    --muted-foreground: 220 9% 42%;
+    --accent: 220 14% 90%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 88%;
+    --input: 220 13% 86%;
+    --ring: 6 70% 49%;
     --radius: 0.5rem;
   }
 
   .dark {
-    --background: 0 0% 0%;
-    --foreground: 210 40% 98%;
-    --card: 0 7% 7%/20%;
-    --card-foreground: 210 40% 98%;
-    --popover: 0 7% 7%/20%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 0 70% 50%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 0 82% 9%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 0 82% 9%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 0 82% 9%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 0 0% 100%;
-    --input: 0 0% 100%;
-    --ring: 0 0% 0% / 0%;
+    --background: 225 14% 5%;
+    --foreground: 210 17% 95%;
+    --card: 223 15% 9%;
+    --card-foreground: 210 17% 95%;
+    --popover: 223 15% 10%;
+    --popover-foreground: 210 17% 95%;
+    --primary: 6 74% 53%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 222 14% 14%;
+    --secondary-foreground: 210 17% 92%;
+    --muted: 222 14% 14%;
+    --muted-foreground: 218 11% 64%;
+    --accent: 222 14% 16%;
+    --accent-foreground: 210 17% 96%;
+    --destructive: 0 65% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 13% 18%;
+    --input: 220 13% 20%;
+    --ring: 6 74% 53%;
   }
 }
 
@@ -71,172 +71,104 @@ input:-moz-autofill:focus {
     @apply border-border;
   }
   body {
-    @apply text-foreground;
-    background: #0000;
+    @apply text-foreground bg-background antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     background-attachment: fixed;
   }
-  /* Remove all focus rings/outlines globally */
+  /* Crisp, accessible keyboard focus indicator (hidden on mouse click) */
   *:focus {
-    outline: none !important;
-    box-shadow: none !important;
-    --tw-ring-color: transparent !important;
-    --tw-ring-shadow: none !important;
+    outline: none;
   }
   *:focus-visible {
-    outline: none !important;
-    box-shadow: none !important;
-    --tw-ring-color: transparent !important;
-    --tw-ring-shadow: none !important;
+    outline: 2px solid hsl(var(--ring) / 0.65);
+    outline-offset: 2px;
+  }
+  table,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-@layer utilities {
-  .bg-gradient-radial {
-    background-image: radial-gradient(circle, var(--tw-gradient-stops));
-  }
+/* Unified slim scrollbars */
+::-webkit-scrollbar,
+.tab-scroll-container::-webkit-scrollbar,
+.maps-sidebar-scroll::-webkit-scrollbar,
+.hexdump-scroll::-webkit-scrollbar,
+.settings-scroll::-webkit-scrollbar,
+.upload-scroll::-webkit-scrollbar,
+select::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+.tab-scroll-container::-webkit-scrollbar-track,
+.maps-sidebar-scroll::-webkit-scrollbar-track,
+.hexdump-scroll::-webkit-scrollbar-track,
+.settings-scroll::-webkit-scrollbar-track,
+.upload-scroll::-webkit-scrollbar-track,
+select::-webkit-scrollbar-track {
   background: transparent;
 }
 
-::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 31.91%);
-  border-radius: 0.375rem;
+::-webkit-scrollbar-thumb,
+.tab-scroll-container::-webkit-scrollbar-thumb,
+.maps-sidebar-scroll::-webkit-scrollbar-thumb,
+.hexdump-scroll::-webkit-scrollbar-thumb,
+.settings-scroll::-webkit-scrollbar-thumb,
+.upload-scroll::-webkit-scrollbar-thumb,
+select::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 45%);
+::-webkit-scrollbar-thumb:hover,
+.tab-scroll-container::-webkit-scrollbar-thumb:hover,
+.maps-sidebar-scroll::-webkit-scrollbar-thumb:hover,
+.hexdump-scroll::-webkit-scrollbar-thumb:hover,
+.settings-scroll::-webkit-scrollbar-thumb:hover,
+.upload-scroll::-webkit-scrollbar-thumb:hover,
+select::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.48);
 }
 
-/* Always visible scrollbar for tab system */
-.tab-scroll-container {
+.tab-scroll-container,
+.maps-sidebar-scroll,
+.hexdump-scroll,
+.settings-scroll,
+.upload-scroll {
   scrollbar-width: thin;
-  scrollbar-color: hsl(0deg 0% 31.91%) hsl(0deg 0% 0% / 0%);
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
 }
 
-.tab-scroll-container.light-theme {
-  scrollbar-color: hsl(0deg 0% 50.29%) hsl(0deg 0% 100%);
+.tab-scroll-container.light-theme,
+.maps-sidebar-scroll.light-theme,
+.hexdump-scroll.light-theme,
+.settings-scroll.light-theme {
+  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
 }
 
-.tab-scroll-container::-webkit-scrollbar {
-  height: 8px;
-  position: relative;
-  top: -2px; /* Position scrollbar slightly above tabs */
+.tab-scroll-container.light-theme::-webkit-scrollbar-thumb,
+.maps-sidebar-scroll.light-theme::-webkit-scrollbar-thumb,
+.hexdump-scroll.light-theme::-webkit-scrollbar-thumb,
+.settings-scroll.light-theme::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.22);
 }
 
-.tab-scroll-container::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 31.91%);
-  border-radius: 0.375rem;
-}
-
-.tab-scroll-container.light-theme::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 50.29%);
-  border-radius: 0.375rem;
-}
-
-.tab-scroll-container::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 45%);
-}
-
-.tab-scroll-container.light-theme::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 40%);
-}
-
-.tab-scroll-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.tab-scroll-container.light-theme::-webkit-scrollbar-track {
-  background: hsl(0deg 0% 100%);
-}
-
-/* Scrollbar for maps sidebar */
-.maps-sidebar-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(0deg 0% 31.91%) hsl(0deg 0% 0% / 0%);
-}
-
-.maps-sidebar-scroll.light-theme {
-  scrollbar-color: hsl(0deg 0% 50.29%) hsl(0deg 0% 100%);
-}
-
-.maps-sidebar-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.maps-sidebar-scroll::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 31.91%);
-  border-radius: 0.375rem;
-}
-
-.maps-sidebar-scroll.light-theme::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 50.29%);
-  border-radius: 0.375rem;
-}
-
-.maps-sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 45%);
-}
-
-.maps-sidebar-scroll.light-theme::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 40%);
-}
-
-.maps-sidebar-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.maps-sidebar-scroll.light-theme::-webkit-scrollbar-track {
-  background: hsl(0deg 0% 100%);
-}
-
-/* Scrollbar for hexdump viewer */
-.hexdump-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(0deg 0% 31.91%) hsl(0deg 0% 0% / 0%);
-}
-
-.hexdump-scroll.light-theme {
-  scrollbar-color: hsl(0deg 0% 50.29%) hsl(0deg 0% 100%);
-}
-
-.hexdump-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.hexdump-scroll::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 31.91%);
-  border-radius: 0.375rem;
-}
-
-.hexdump-scroll.light-theme::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 50.29%);
-  border-radius: 0.375rem;
-}
-
-.hexdump-scroll::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 45%);
-}
-
-.hexdump-scroll.light-theme::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 40%);
-}
-
-.hexdump-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.hexdump-scroll.light-theme::-webkit-scrollbar-track {
-  background: hsl(0deg 0% 100%);
+.tab-scroll-container.light-theme::-webkit-scrollbar-thumb:hover,
+.maps-sidebar-scroll.light-theme::-webkit-scrollbar-thumb:hover,
+.hexdump-scroll.light-theme::-webkit-scrollbar-thumb:hover,
+.settings-scroll.light-theme::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.38);
 }
 
 /* Hexdump : scrollbar native masquée — la minimap la remplace */
@@ -247,71 +179,6 @@ input:-moz-autofill:focus {
 
 .hexdump-noscrollbar::-webkit-scrollbar {
   display: none;
-}
-
-/* Scrollbar for settings menu */
-.settings-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(0deg 0% 31.91%) hsl(0deg 0% 0% / 0%);
-}
-
-.settings-scroll.light-theme {
-  scrollbar-color: hsl(0deg 0% 50.29%) hsl(0deg 0% 100%);
-}
-
-.settings-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.settings-scroll::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 31.91%);
-  border-radius: 0.375rem;
-}
-
-.settings-scroll.light-theme::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 50.29%);
-  border-radius: 0.375rem;
-}
-
-.settings-scroll::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 45%);
-}
-
-.settings-scroll.light-theme::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 40%);
-}
-
-.settings-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.settings-scroll.light-theme::-webkit-scrollbar-track {
-  background: hsl(0deg 0% 100%);
-}
-
-/* Scrollbar for upload modal */
-.upload-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(0deg 0% 31.91%) hsl(0deg 0% 0% / 0%);
-}
-
-.upload-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.upload-scroll::-webkit-scrollbar-thumb {
-  background: hsl(0deg 0% 31.91%);
-  border-radius: 0.375rem;
-}
-
-.upload-scroll::-webkit-scrollbar-thumb:hover {
-  background: hsl(0deg 0% 45%);
-}
-
-.upload-scroll::-webkit-scrollbar-track {
-  background: transparent;
 }
 
 /* Loading animation */
@@ -325,9 +192,9 @@ input:-moz-autofill:focus {
   animation: spin 1s linear infinite;
 }
 
-/* Gradient text */
-.gradient-text {
-  @apply bg-gradient-to-r from-primary to-red-600 bg-clip-text text-transparent;
+/* Accent text — solid ink, never a gradient fill */
+.accent-text {
+  color: #e03e2d;
 }
 
 /* Glass morphism effect */
@@ -349,17 +216,22 @@ input:-moz-autofill:focus {
   @apply border-primary bg-primary/10;
 }
 
-/* Dashboard button hover styles */
+/* Dashboard button hover styles — crisp graphite & restrained vermilion */
 .dashboard-outline-button:hover {
-  background-color: hsl(0, 81.8%, 8.6%) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
 .dashboard-upload-button {
-  background: radial-gradient(circle, rgb(0 255 129 / 18%) 0%, rgb(26 108 119 / 25%) 100% 100%) !important;
+  background-color: #e03e2d !important;
+  border-color: #e03e2d !important;
+  color: #ffffff !important;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .dashboard-upload-button:hover {
-  background: radial-gradient(circle, rgb(0 255 129 / 22%) 0%, rgb(26 85 119 / 33%) 100% 100%) !important;
+  background-color: #c93324 !important;
+  border-color: #c93324 !important;
 }
 
 .upload-zone-hover:hover {
