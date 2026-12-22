@@ -9,6 +9,8 @@ import { useSettings, type UserSettings } from "@/contexts/settings-context";
 import { ThemeProvider, useTheme, type Theme } from "@/contexts/theme-context";
 import { MacTitlebarSpacer, WindowControls } from "@/components/window-controls";
 import { StyledSelect } from "@/components/styled-select";
+import { McpSettingsSection } from "@/components/mcp-settings-section";
+import { useIdeStrings } from "@/i18n/ide-strings";
 import ZedGradientDefs from "@/components/zed-gradient-defs";
 import { DashboardBackground, useDashboardWallpaper } from "@/components/dashboard-background";
 import {
@@ -44,6 +46,7 @@ export default function SettingsPage() {
 function SettingsContent() {
   const router = useRouter();
   const { t, language } = useI18n();
+  const ideStrings = useIdeStrings();
   const { settings, updateSettings, saveSettings } = useSettings();
   // Thème du dashboard : provider monté (mise à jour immédiate de la page)
   const { theme: dashboardTheme, setTheme: setDashboardTheme } = useTheme();
@@ -474,6 +477,14 @@ function SettingsContent() {
                   />
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* MCP Server */}
+          <div className="mb-8">
+            <h2 className={`text-lg font-medium mb-4 ${titleColor}`}>{ideStrings.mcpSectionTitle}</h2>
+            <div className={`p-4 rounded-lg border ${isLight ? 'border-black/[0.06]' : 'border-white/[0.06]'}`} style={cardBg}>
+              <McpSettingsSection isLight={isLight} />
             </div>
           </div>
 
