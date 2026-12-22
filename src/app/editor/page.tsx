@@ -34,12 +34,34 @@ import {
   Search,
   FileUp,
   Timer,
+  SlidersHorizontal,
 } from "lucide-react";
 import { PiHeadCircuit } from "react-icons/pi";
 import { HexdumpViewer, type MapRegion } from "@/components/hexdump-viewer";
 import { EditorToolbar, type ModifyOperation } from "@/components/editor-toolbar";
 import { MapViewer, clearMapDataCache, buildPlot3DTicks } from "@/components/map-viewer";
+import {
+  CommandPalette,
+  DiffPanel,
+  DockedPreview,
+  IdeActionBar,
+  IdeEmptyState,
+  IdeStatusBar,
+  IdeTabBar,
+  IdeTitleBar,
+  MapToolbar,
+  TabContextMenu,
+  idePalette,
+  type DiffEntry,
+  type IdeTab,
+  type MapOperation,
+  type MapValueFormat,
+  type MapValueSource,
+  type PaletteAction,
+} from "@/components/ide-workspace";
 import { SettingsMenu } from "@/components/settings-menu";
+import { WindowControls } from "@/components/window-controls";
+import { useIdeStrings } from "@/i18n/ide-strings";
 import {
   setAppZoom,
   reapplyAppZoom,
@@ -537,19 +559,28 @@ function MapPropertiesModal({
     };
   }, [isDragging, workspaceRef]);
 
-  // Styles adaptés au thème (même style que ProjectInfoEditModal)
+  // Styles adaptés au thème (tokens graphite)
   const isLight = theme === 'light';
-  const inputClass = isLight
-    ? "w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg text-black placeholder:text-gray-400 focus:outline-none focus:ring-0 text-sm"
-    : "w-full px-3 py-2 bg-black/15 border border-white/20 rounded-lg text-white placeholder:text-white/50 focus:outline-none focus:ring-0 text-sm";
-  const labelClass = isLight
-    ? "block text-sm font-medium mb-1.5 text-gray-700"
-    : "block text-sm font-medium mb-1.5 text-white";
-  const checkboxClass = "w-5 h-5 rounded border-white/30 text-red-600 focus:ring-red-500 cursor-pointer bg-black/15";
-  const smallInputClass = isLight
-    ? "px-2 py-1.5 bg-gray-100 border border-gray-300 rounded text-black text-center text-sm"
-    : "px-2 py-1.5 bg-black/15 border border-white/20 rounded text-white text-center text-sm";
-  const textMutedClass = isLight ? "text-gray-500" : "text-white/50";
+  const ink = isLight ? "text-[#111827]" : "text-[#f1f3f5]";
+  const muted = isLight ? "text-[#6b7280]" : "text-[#98a0ae]";
+  const hairline = isLight ? "border-black/[0.09]" : "border-white/[0.09]";
+  const inputClass = `w-full h-9 px-3 rounded-md border text-xs outline-none transition-colors focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 ${
+    isLight
+      ? "bg-white border-black/[0.14] text-[#111827] placeholder:text-[#6b7280]"
+      : "bg-white/[0.03] border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]"
+  }`;
+  const labelClass = `block text-[11px] font-medium mb-1.5 ${muted}`;
+  const checkboxClass = "h-3.5 w-3.5 rounded-[3px] accent-[#e03e2d] cursor-pointer";
+  const smallInputClass = `h-8 px-2 rounded-md border text-xs text-center tabular-nums outline-none focus:border-[#e03e2d] ${
+    isLight
+      ? "bg-white border-black/[0.14] text-[#111827]"
+      : "bg-white/[0.03] border-white/[0.10] text-[#f1f3f5]"
+  }`;
+  const textMutedClass = muted;
+  const sectionCls = `rounded-md border ${isLight ? "border-black/[0.09] bg-black/[0.02]" : "border-white/[0.09] bg-white/[0.02]"}`;
+  const footerBtn = `h-8 px-3 rounded-md text-xs font-medium transition-colors ${
+    isLight ? "text-[#4b5563] hover:bg-black/[0.05]" : "text-[#c9ced6] hover:bg-white/[0.05]"
+  }`;
 
   return (
     <div
@@ -557,67 +588,54 @@ function MapPropertiesModal({
     >
       <div
         ref={modalRef}
-        className={`relative w-full max-w-2xl pointer-events-auto shadow-2xl shadow-black/50`}
+        className={`relative w-full max-w-2xl pointer-events-auto border rounded-lg overflow-hidden ${hairline}`}
         style={{
+          ...(isLight ? MODAL_GLASS_LIGHT : MODAL_GLASS),
           transform: `translate(${position.x}px, ${position.y}px)`,
           animation: isDragging || hasMoved ? 'none' : (isClosing ? 'modalCollapse 0.2s ease-out forwards' : 'modalExpand 0.2s ease-out forwards'),
           cursor: isDragging ? 'move' : undefined
         }}
       >
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className={`absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors ${
-            isLight
-              ? 'hover:bg-black/5 text-black/50 hover:text-black'
-              : 'hover:bg-white/5 text-white/60 hover:text-white'
-          }`}
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        {/* Content */}
+        {/* Draggable header */}
         <div
-          className="border rounded-lg p-5 min-h-[420px]"
-          style={{
-            backgroundColor: isLight
-              ? 'rgba(255, 255, 255, 0.9)'
-              : theme === 'oled'
-                ? 'rgba(15, 15, 18, 0.95)'
-                : 'rgba(22, 25, 34, 0.92)',
-            borderColor: isLight ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)',
-            backdropFilter: 'blur(18px) saturate(140%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(140%)'
-          }}
+          className={`flex items-start gap-3 px-5 py-4 border-b select-none cursor-move ${hairline}`}
+          onMouseDown={handleDragStart}
         >
-          {/* Draggable header - zone élargie pour faciliter le drag */}
-          <div
-            className={`-mx-5 -mt-5 px-5 pt-5 pb-3 mb-3 select-none cursor-move`}
-            onMouseDown={handleDragStart}
-          >
-            <h2 className={`text-xl font-bold ${isLight ? 'text-black' : 'text-white'} pointer-events-none`}>
-              {t.mapProperties.title}
-              <span className={`ml-2 text-sm font-normal ${textMutedClass}`}>
-                {mapData.name || ''} — ${mapData.address.toString(16).toUpperCase()}
-              </span>
-            </h2>
+          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${isLight ? "border-black/10 bg-black/[0.04] text-[#374151]" : "border-white/10 bg-white/[0.05] text-[#c9ced6]"}`}>
+            <SlidersHorizontal className="h-4 w-4" />
           </div>
+          <div className="min-w-0 flex-1 pointer-events-none">
+            <h2 className={`text-base font-semibold leading-6 tracking-tight ${ink}`}>
+              {t.mapProperties.title}
+            </h2>
+            <p className={`text-xs truncate font-mono ${muted}`}>
+              {mapData.name || ''} — ${mapData.address.toString(16).toUpperCase()}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            onMouseDown={(e) => e.stopPropagation()}
+            aria-label="Close"
+            className={`p-1.5 rounded-md transition-colors ${isLight ? 'text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]' : 'text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]'}`}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
+        <div className="px-5 py-4 min-h-[420px] flex flex-col">
           {/* Tabs */}
-          <div className={`flex border-b mb-3 ${isLight ? 'border-gray-200' : 'border-white/20'}`}>
+          <div className={`flex gap-4 border-b mb-4 ${hairline}`}>
             {(['map', 'xAxis', 'yAxis'] as const).map((tab) => (
               <button
                 key={tab}
-                className={`px-4 py-2 text-sm font-medium transition-colors relative ${
-                  activeTab === tab
-                    ? (isLight ? 'text-black' : 'text-white')
-                    : (isLight ? 'text-gray-500 hover:text-gray-700' : 'text-white/50 hover:text-white/80')
+                className={`pb-2 text-xs font-medium transition-colors relative ${
+                  activeTab === tab ? ink : `${muted} hover:text-[#e03e2d]`
                 }`}
                 onClick={() => setActiveTab(tab)}
               >
                 {tab === 'map' ? t.mapProperties.tabMap : tab === 'xAxis' ? t.mapProperties.tabXAxis : t.mapProperties.tabYAxis}
                 {activeTab === tab && (
-                  <div className={`absolute bottom-0 left-0 right-0 h-0.5 ${isLight ? 'bg-black' : 'bg-white'}`} />
+                  <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#e03e2d]" />
                 )}
               </button>
             ))}
@@ -625,7 +643,7 @@ function MapPropertiesModal({
 
           {/* Content - Map Tab */}
           {activeTab === 'map' && (
-            <div className="space-y-3">
+            <div className="space-y-3 flex-1">
               {/* Row 1: Name */}
               <div>
                 <label className={labelClass}>{t.mapProperties.name}</label>
@@ -641,13 +659,13 @@ function MapPropertiesModal({
                 <div>
                   <label className={labelClass}>{t.mapProperties.widthHeight}</label>
                   <div className="flex gap-1">
-                    <input type="number" value={localSettings.width} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed`} min={1} />
-                    <input type="number" value={localSettings.height} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed`} min={1} />
+                    <input type="number" value={localSettings.width} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed tabular-nums`} min={1} />
+                    <input type="number" value={localSettings.height} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed tabular-nums`} min={1} />
                   </div>
                 </div>
                 <div>
                   <label className={labelClass}>{t.mapProperties.skipBytes}</label>
-                  <input type="number" value={localSettings.skipBytesPerLine} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed`} min={0} />
+                  <input type="number" value={localSettings.skipBytesPerLine} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed tabular-nums`} min={0} />
                 </div>
               </div>
 
@@ -667,18 +685,18 @@ function MapPropertiesModal({
                 </div>
                 <div>
                   <label className={labelClass}>{t.mapProperties.precision}</label>
-                  <input type="number" value={localSettings.precision} onChange={(e) => updateMapSetting('precision', Math.max(0, Math.min(6, parseInt(e.target.value) || 0)))} className={inputClass} min={0} max={6} />
+                  <input type="number" value={localSettings.precision} onChange={(e) => updateMapSetting('precision', Math.max(0, Math.min(6, parseInt(e.target.value) || 0)))} className={`${inputClass} tabular-nums`} min={0} max={6} />
                 </div>
               </div>
 
               {/* Row 5: Factor + Sign */}
-              <div className="flex items-end gap-3">
+              <div className="flex items-end gap-3 pt-1">
                 <div className="flex-1">
                   <label className={labelClass}>{t.mapProperties.factor}</label>
-                  <div className={`flex items-center gap-2 text-sm ${isLight ? 'text-gray-700' : 'text-white'}`}>
+                  <div className={`flex items-center gap-2 text-xs ${ink}`}>
                     <span>{t.mapProperties.value}</span>
                     <NumInput value={localSettings.factor} onChange={(n) => updateMapSetting('factor', n)} allowZero={false} className={`w-20 ${smallInputClass}`} />
-                    <span>× Eprom +</span>
+                    <span className="tabular-nums">× Eprom +</span>
                     <NumInput value={localSettings.offset} onChange={(n) => updateMapSetting('offset', n)} className={`w-16 ${smallInputClass}`} />
                     <span>÷</span>
                     <NumInput value={localSettings.divisor} onChange={(n) => updateMapSetting('divisor', n)} allowZero={false} className={`w-14 ${smallInputClass}`} />
@@ -690,7 +708,7 @@ function MapPropertiesModal({
 
           {/* Content - X Axis Tab */}
           {activeTab === 'xAxis' && (
-            <div className="space-y-3">
+            <div className="space-y-3 flex-1">
               {/* Row 1: Unit, Data source, Start address */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
@@ -703,7 +721,7 @@ function MapPropertiesModal({
                 </div>
                 <div>
                   <label className={labelClass}>{t.mapProperties.startAddress}</label>
-                  <input type="text" value={localSettings.xAxis.startAddress ? '$' + localSettings.xAxis.startAddress : ''} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed font-mono`} placeholder="$DDA78" />
+                  <input type="text" value={localSettings.xAxis.startAddress ? '$' + localSettings.xAxis.startAddress : ''} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed font-mono`} placeholder="$DDA7C" />
                 </div>
               </div>
 
@@ -711,7 +729,7 @@ function MapPropertiesModal({
               <div className="grid grid-cols-4 gap-3">
                 <div>
                   <label className={labelClass}>{t.mapProperties.skipBytes}</label>
-                  <input type="number" value={localSettings.xAxis.skipBytesPerLine} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed`} min={0} />
+                  <input type="number" value={localSettings.xAxis.skipBytesPerLine} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed tabular-nums`} min={0} />
                 </div>
                 <div>
                   <label className={labelClass}>{t.mapProperties.wordSize}</label>
@@ -731,10 +749,10 @@ function MapPropertiesModal({
               <div className="flex items-end gap-3">
                 <div className="flex-1">
                   <label className={labelClass}>{t.mapProperties.factor}</label>
-                  <div className={`flex items-center gap-2 text-sm ${isLight ? 'text-gray-700' : 'text-white'}`}>
+                  <div className={`flex items-center gap-2 text-xs ${ink}`}>
                     <span>{t.mapProperties.value}</span>
                     <NumInput value={localSettings.xAxis.factor} onChange={(n) => updateXAxisSetting('factor', n)} allowZero={false} className={`w-20 ${smallInputClass}`} />
-                    <span>× Eprom +</span>
+                    <span className="tabular-nums">× Eprom +</span>
                     <NumInput value={localSettings.xAxis.offset} onChange={(n) => updateXAxisSetting('offset', n)} className={`w-16 ${smallInputClass}`} />
                     <span>÷</span>
                     <NumInput value={localSettings.xAxis.divisor} onChange={(n) => updateXAxisSetting('divisor', n)} allowZero={false} className={`w-14 ${smallInputClass}`} />
@@ -742,21 +760,21 @@ function MapPropertiesModal({
                 </div>
                 <div className="w-24">
                   <label className={labelClass}>{t.mapProperties.precision}</label>
-                  <input type="number" value={localSettings.xAxis.precision} onChange={(e) => updateXAxisSetting('precision', Math.max(0, Math.min(6, parseInt(e.target.value) || 0)))} className={inputClass} min={0} max={6} />
+                  <input type="number" value={localSettings.xAxis.precision} onChange={(e) => updateXAxisSetting('precision', Math.max(0, Math.min(6, parseInt(e.target.value) || 0)))} className={`${inputClass} tabular-nums`} min={0} max={6} />
                 </div>
               </div>
 
               {/* Mirror option */}
-              <div className={`flex items-center gap-3 p-2.5 rounded-lg border ${isLight ? 'bg-blue-50 border-blue-200' : 'bg-blue-500/10 border-blue-500/30'}`}>
+              <div className={`flex items-center gap-2.5 px-3 py-2.5 ${sectionCls}`}>
                 <input type="checkbox" checked={localSettings.xAxis.mirror} onChange={(e) => updateXAxisSetting('mirror', e.target.checked)} className={checkboxClass} id="xAxisMirror" />
-                <label htmlFor="xAxisMirror" className={`text-sm font-medium cursor-pointer ${isLight ? 'text-blue-800' : 'text-blue-300'}`}>{t.mapProperties.mirror}</label>
+                <label htmlFor="xAxisMirror" className={`text-xs font-medium cursor-pointer ${ink}`}>{t.mapProperties.mirror}</label>
               </div>
             </div>
           )}
 
           {/* Content - Y Axis Tab */}
           {activeTab === 'yAxis' && (
-            <div className="space-y-3">
+            <div className="space-y-3 flex-1">
               {/* Row 1: Unit, Data source, Start address */}
               <div className="grid grid-cols-3 gap-3">
                 <div>
@@ -769,7 +787,7 @@ function MapPropertiesModal({
                 </div>
                 <div>
                   <label className={labelClass}>{t.mapProperties.startAddress}</label>
-                  <input type="text" value={localSettings.yAxis.startAddress ? '$' + localSettings.yAxis.startAddress : ''} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed font-mono`} placeholder="$Hex" />
+                  <input type="text" value={localSettings.yAxis.startAddress ? '$' + localSettings.yAxis.startAddress : ''} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed font-mono`} placeholder="$DDA7C" />
                 </div>
               </div>
 
@@ -777,7 +795,7 @@ function MapPropertiesModal({
               <div className="grid grid-cols-4 gap-3">
                 <div>
                   <label className={labelClass}>{t.mapProperties.skipBytes}</label>
-                  <input type="number" value={localSettings.yAxis.skipBytesPerLine} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed`} min={0} />
+                  <input type="number" value={localSettings.yAxis.skipBytesPerLine} readOnly disabled className={`${inputClass} opacity-60 cursor-not-allowed tabular-nums`} min={0} />
                 </div>
                 <div>
                   <label className={labelClass}>{t.mapProperties.wordSize}</label>
@@ -797,10 +815,10 @@ function MapPropertiesModal({
               <div className="flex items-end gap-3">
                 <div className="flex-1">
                   <label className={labelClass}>{t.mapProperties.factor}</label>
-                  <div className={`flex items-center gap-2 text-sm ${isLight ? 'text-gray-700' : 'text-white'}`}>
+                  <div className={`flex items-center gap-2 text-xs ${ink}`}>
                     <span>{t.mapProperties.value}</span>
                     <NumInput value={localSettings.yAxis.factor} onChange={(n) => updateYAxisSetting('factor', n)} allowZero={false} className={`w-20 ${smallInputClass}`} />
-                    <span>× Eprom +</span>
+                    <span className="tabular-nums">× Eprom +</span>
                     <NumInput value={localSettings.yAxis.offset} onChange={(n) => updateYAxisSetting('offset', n)} className={`w-16 ${smallInputClass}`} />
                     <span>÷</span>
                     <NumInput value={localSettings.yAxis.divisor} onChange={(n) => updateYAxisSetting('divisor', n)} allowZero={false} className={`w-14 ${smallInputClass}`} />
@@ -808,30 +826,30 @@ function MapPropertiesModal({
                 </div>
                 <div className="w-24">
                   <label className={labelClass}>{t.mapProperties.precision}</label>
-                  <input type="number" value={localSettings.yAxis.precision} onChange={(e) => updateYAxisSetting('precision', Math.max(0, Math.min(6, parseInt(e.target.value) || 0)))} className={inputClass} min={0} max={6} />
+                  <input type="number" value={localSettings.yAxis.precision} onChange={(e) => updateYAxisSetting('precision', Math.max(0, Math.min(6, parseInt(e.target.value) || 0)))} className={`${inputClass} tabular-nums`} min={0} max={6} />
                 </div>
               </div>
 
               {/* Mirror option */}
-              <div className={`flex items-center gap-3 p-2.5 rounded-lg border ${isLight ? 'bg-blue-50 border-blue-200' : 'bg-blue-500/10 border-blue-500/30'}`}>
+              <div className={`flex items-center gap-2.5 px-3 py-2.5 ${sectionCls}`}>
                 <input type="checkbox" checked={localSettings.yAxis.mirror} onChange={(e) => updateYAxisSetting('mirror', e.target.checked)} className={checkboxClass} id="yAxisMirror" />
-                <label htmlFor="yAxisMirror" className={`text-sm font-medium cursor-pointer ${isLight ? 'text-blue-800' : 'text-blue-300'}`}>{t.mapProperties.mirror}</label>
+                <label htmlFor="yAxisMirror" className={`text-xs font-medium cursor-pointer ${ink}`}>{t.mapProperties.mirror}</label>
               </div>
             </div>
           )}
 
           {/* Footer */}
-          <div className={`flex justify-between items-center gap-3 pt-4 mt-4 border-t ${isLight ? 'border-gray-200' : 'border-white/20'}`}>
+          <div className={`flex justify-between items-center gap-3 pt-4 mt-4 border-t ${hairline}`}>
             <button
               onClick={() => setLocalSettings(getDefaultMapDisplaySettings(mapData))}
-              className={`px-4 py-1.5 rounded-lg transition-colors font-medium border ${isLight ? 'text-gray-600 border-gray-300 hover:bg-gray-100' : 'text-white/70 border-white/20 hover:bg-white/10'}`}
+              className={`h-8 px-3 rounded-md transition-colors text-xs font-medium border ${isLight ? "border-black/[0.10] text-[#4b5563] hover:bg-black/[0.04]" : "border-white/[0.10] text-[#c9ced6] hover:bg-white/[0.05]"}`}
               title={t.mapProperties.resetHint}
             >
               {t.mapProperties.reset}
             </button>
-            <div className="flex items-center gap-3">
-              <button onClick={onClose} className={`px-4 py-1.5 rounded-lg transition-colors font-medium ${isLight ? 'text-gray-600 hover:bg-gray-100' : 'text-white/70 hover:bg-white/10'}`}>{t.common.cancel}</button>
-              <button onClick={handleSave} className="px-5 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium">{t.common.save}</button>
+            <div className="flex items-center gap-2">
+              <button onClick={onClose} className={footerBtn}>{t.common.cancel}</button>
+              <button onClick={handleSave} className="h-8 px-3 rounded-md text-xs font-medium bg-[#e03e2d] hover:bg-[#c93324] text-white transition-colors">{t.common.save}</button>
             </div>
           </div>
         </div>
@@ -840,38 +858,15 @@ function MapPropertiesModal({
   );
 }
 
-// Function to get icon styles based on stage
+// Stage mark: neutral graphite chip, the stage number stays the only emphasis
 function getStageIconStyles(stage?: string, isLight?: boolean) {
-  switch (stage) {
-    case 'Stage 1':
-      return {
-        background: 'bg-green-500/20',
-        border: 'border-green-500/30',
-        numberColor: 'text-green-500',
-        stageNumber: '1'
-      };
-    case 'Stage 2':
-      return {
-        background: 'bg-yellow-500/20',
-        border: 'border-yellow-500/30',
-        numberColor: 'text-yellow-500',
-        stageNumber: '2'
-      };
-    case 'Stage 3':
-      return {
-        background: 'bg-red-500/20',
-        border: 'border-red-500/30',
-        numberColor: 'text-red-500',
-        stageNumber: '3'
-      };
-    default:
-      return {
-        background: isLight ? 'bg-black/[0.04]' : 'bg-slate-500/20',
-        border: isLight ? 'border-black/10' : 'border-slate-500/30',
-        numberColor: null,
-        stageNumber: null
-      };
-  }
+  const m = /^Stage\s*([123])$/i.exec(stage || "");
+  return {
+    background: isLight ? "bg-black/[0.04]" : "bg-white/[0.05]",
+    border: isLight ? "border-black/10" : "border-white/[0.10]",
+    numberColor: isLight ? "text-[#b82c1e]" : "text-[#f06a5a]",
+    stageNumber: m ? m[1] : null,
+  };
 }
 
 // Project Info Edit Modal Component (same as dashboard)
@@ -890,9 +885,9 @@ function ProjectInfoEditModal({
   // La modale suit le thème de son écran (dashboard ou éditeur)
   const { theme } = useTheme();
   const L = theme === 'light';
-  const labelCls = `block text-sm font-medium mb-2 ${L ? 'text-slate-900' : 'text-white'}`;
-  const inputCls = `w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-0 ${L ? 'bg-black/[0.05] border border-black/20 text-slate-900 placeholder:text-black/40' : 'bg-black/15 border border-white/20 text-white placeholder:text-white/50'}`;
-  const inputSmCls = `w-full px-2 py-2 rounded-lg text-sm focus:outline-none focus:ring-0 ${L ? 'bg-black/[0.05] border border-black/20 text-slate-900 placeholder:text-black/40' : 'bg-black/15 border border-white/20 text-white placeholder:text-white/50'}`;
+  const labelCls = `block text-[11px] font-medium mb-1.5 ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`;
+  const inputCls = `w-full h-9 px-3 rounded-md text-xs outline-none transition-colors focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 ${L ? 'bg-white border border-black/[0.14] text-[#111827] placeholder:text-[#6b7280]' : 'bg-white/[0.03] border border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]'}`;
+  const inputSmCls = `w-full h-9 px-3 rounded-md text-xs outline-none transition-colors focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 ${L ? 'bg-white border border-black/[0.14] text-[#111827] placeholder:text-[#6b7280]' : 'bg-white/[0.03] border border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]'}`;
   const [projectName, setProjectName] = useState(projectData.project_name || projectData.original_name || "");
   const [vehicleBrand, setVehicleBrand] = useState(projectData.vehicle_brand || "");
   const [vehicleModel, setVehicleModel] = useState(projectData.vehicle_model || "");
@@ -937,248 +932,241 @@ function ProjectInfoEditModal({
       onClick={(e) => e.stopPropagation()}
     >
       <div
-        className="relative w-full max-w-4xl max-h-[95vh] overflow-y-auto upload-scroll"
+        className="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto upload-scroll rounded-lg border"
         style={{
+          ...(L ? MODAL_GLASS_LIGHT : MODAL_GLASS),
           animation: isClosing ? 'modalCollapse 0.2s ease-out forwards' : 'modalExpand 0.2s ease-out forwards'
         }}
       >
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className={`absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors ${L ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
-          style={{ color: L ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.6)' }}
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <div className={`flex items-center gap-3 px-5 py-4 border-b sticky top-0 z-10 ${L ? "border-black/[0.09]" : "border-white/[0.09]"} ${L ? "bg-white/90" : "bg-[#14161b]/90"} backdrop-blur-md`}>
+          <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${L ? "border-black/10 bg-black/[0.04] text-[#374151]" : "border-white/10 bg-white/[0.05] text-[#c9ced6]"}`}>
+            <FileText className="h-4 w-4" />
+          </div>
+          <h2 className={`text-base font-semibold leading-6 tracking-tight flex-1 ${L ? "text-[#111827]" : "text-[#f1f3f5]"}`}>{t.projectInfo.title}</h2>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className={`p-1.5 rounded-md transition-colors ${L ? 'text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]' : 'text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]'}`}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
-        {/* Project Info Form */}
-        <div className="max-w-4xl mx-auto">
-          <div className="border rounded-lg p-8" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
-            <h2 className={`text-2xl font-bold mb-6 ${L ? "text-slate-900" : "text-white"}`}>{t.projectInfo.title}</h2>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* File Info Section */}
-              <div>
-                <label className={labelCls}>{t.projectInfo.ecuFile}</label>
-                <div className="p-4 rounded-lg border" style={{ backgroundColor: L ? 'rgba(0, 0, 0, 0.05)' : 'rgba(142, 142, 142, 0.13)' }}>
-                  <div className="flex items-center gap-4">
-                    {(() => {
-                      const iconStyles = getStageIconStyles(stage, L);
-                      return (
-                        <div className={`w-12 h-12 rounded-xl ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
-                          {iconStyles.stageNumber ? (
-                            <span className="text-xl font-bold" style={{ fontStyle: 'italic' }}>
-                              <span className={L ? "text-slate-900" : "text-white"}>ST</span>
-                              <span className={iconStyles.numberColor}>{iconStyles.stageNumber}</span>
-                            </span>
-                          ) : (
-                            <ZedFileIcon className="w-6 h-6" barColor={L ? "#334155" : "#ffffff"} />
-                          )}
-                        </div>
-                      );
-                    })()}
-                    <div className="flex-1 min-w-0">
-                      <h4 className={`font-semibold truncate ${L ? "text-slate-900" : "text-white"}`} title={projectData.original_name}>{projectData.original_name}</h4>
-                      <div className="flex items-center gap-4">
-                        <p className="text-sm text-slate-400">
-                          {(projectData.file_size / 1024).toFixed(2)} KB
-                        </p>
-                        <div className="flex items-center gap-4 flex-1 justify-center">
-                          {projectData.hardware_version && (
-                            <div className="flex items-center gap-2 text-sm text-slate-400">
-                              <span>HW:</span>
-                              <span>{projectData.hardware_version}</span>
-                            </div>
-                          )}
-                          {projectData.software_version && (
-                            <div className="flex items-center gap-2 text-sm text-slate-400">
-                              <span>SW:</span>
-                              <span>{projectData.software_version}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+        <form onSubmit={handleSubmit} className="px-5 py-4 space-y-4">
+          {/* File Info Section */}
+          <div>
+            <label className={labelCls}>{t.projectInfo.ecuFile}</label>
+            <div className={`p-3.5 rounded-md border ${L ? 'border-black/[0.08] bg-black/[0.02]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+              <div className="flex items-center gap-3.5">
+                {(() => {
+                  const iconStyles = getStageIconStyles(stage, L);
+                  return (
+                    <div className={`w-10 h-10 shrink-0 rounded-md ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
+                      {iconStyles.stageNumber ? (
+                        <span className="text-sm font-semibold tabular-nums">
+                          <span className={L ? "text-[#111827]" : "text-[#f1f3f5]"}>S</span>
+                          <span className={iconStyles.numberColor}>{iconStyles.stageNumber}</span>
+                        </span>
+                      ) : (
+                        <ZedFileIcon className="w-5 h-5" barColor={L ? "#334155" : "#d1d5db"} />
+                      )}
                     </div>
-                    {projectData.ecu_type && (
-                      <span className={`text-xs px-2 py-0.5 rounded-full text-white ${L ? "bg-gradient-to-r from-red-600 via-red-500 to-orange-500 border border-red-600/50" : "bg-gradient-to-r from-red-600/50 via-red-500/50 to-orange-500/50 border border-red-500/40"}`}>
-                        {projectData.ecu_type}
-                      </span>
-                    )}
+                  );
+                })()}
+                <div className="flex-1 min-w-0">
+                  <h4 className={`text-sm font-medium truncate ${L ? "text-[#111827]" : "text-[#f1f3f5]"}`} title={projectData.original_name}>{projectData.original_name}</h4>
+                  <div className={`flex items-center gap-4 text-xs tabular-nums mt-0.5 ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>
+                    <p>{(projectData.file_size / 1024).toFixed(2)} KB</p>
+                    <div className="flex items-center gap-4">
+                      {projectData.hardware_version && (
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[#6b7280]">HW</span>
+                          <span className="font-mono">{projectData.hardware_version}</span>
+                        </span>
+                      )}
+                      {projectData.software_version && (
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-[#6b7280]">SW</span>
+                          <span className="font-mono">{projectData.software_version}</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
+                {projectData.ecu_type && (
+                  <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${L ? "bg-[#d63626]/[0.06] border-[#d63626]/25 text-[#b82c1e]" : "bg-[#e03e2d]/[0.12] border-[#e03e2d]/30 text-[#f08b80]"}`}>
+                    {projectData.ecu_type}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Project Name */}
+          <div>
+            <label className={labelCls}>{t.projectInfo.projectName}</label>
+            <input
+              type="text"
+              value={projectName}
+              maxLength={PROJECT_NAME_MAX_LENGTH}
+              onChange={(e) => setProjectName(e.target.value.slice(0, PROJECT_NAME_MAX_LENGTH))}
+              className={inputCls}
+              placeholder={t.projectInfo.projectNamePlaceholder}
+              spellCheck={false}
+            />
+          </div>
+
+          {/* Vehicle Information */}
+          <div className={`border-t pt-4 ${L ? "border-black/[0.09]" : "border-white/[0.09]"}`}>
+            <h3 className={`text-[11px] font-medium uppercase tracking-wider mb-2.5 ${L ? "text-[#6b7280]" : "text-[#98a0ae]"}`}>{t.projectInfo.vehicleInfo}</h3>
+            <div className="grid md:grid-cols-3 gap-3">
+              <div>
+                <label className={labelCls}>{t.projectInfo.brand}</label>
+                <StyledSelect
+                  appearance="auto"
+                  value={vehicleBrand}
+                  onChange={setVehicleBrand}
+                  className="w-full"
+                  options={[
+                    { value: "", label: t.projectInfo.select },
+                    ...brands.map((brand) => ({ value: brand, label: brand })),
+                  ]}
+                />
               </div>
 
-              {/* Project Name */}
               <div>
-                <label className={labelCls}>{t.projectInfo.projectName}</label>
+                <label className={labelCls}>{t.projectInfo.model}</label>
                 <input
                   type="text"
-                  value={projectName}
-                  maxLength={PROJECT_NAME_MAX_LENGTH}
-                  onChange={(e) => setProjectName(e.target.value.slice(0, PROJECT_NAME_MAX_LENGTH))}
-                  className={inputCls}
-                  placeholder={t.projectInfo.projectNamePlaceholder}
+                  value={vehicleModel}
+                  onChange={(e) => setVehicleModel(e.target.value)}
+                  className={inputSmCls}
+                  placeholder={t.projectInfo.modelPlaceholder}
                   spellCheck={false}
                 />
               </div>
 
-              {/* Vehicle Information */}
-              <div className="border-t pt-6">
-                <h3 className={`text-lg font-semibold mb-4 ${L ? "text-slate-900" : "text-white"}`}>{t.projectInfo.vehicleInfo}</h3>
-                <div className="grid md:grid-cols-3 gap-3">
-                  {/* Première ligne: Brand - Model - Year */}
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.brand}</label>
-                    <StyledSelect
-                      appearance="auto"
-                      value={vehicleBrand}
-                      onChange={setVehicleBrand}
-                      className="w-full"
-                      options={[
-                        { value: "", label: t.projectInfo.select },
-                        ...brands.map((brand) => ({ value: brand, label: brand })),
-                      ]}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.model}</label>
-                    <input
-                      type="text"
-                      value={vehicleModel}
-                      onChange={(e) => setVehicleModel(e.target.value)}
-                      className={inputSmCls}
-                      placeholder={t.projectInfo.modelPlaceholder}
-                      spellCheck={false}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.year}</label>
-                    <StyledSelect
-                      appearance="auto"
-                      value={String(year)}
-                      onChange={setYear}
-                      className="w-full"
-                      options={[
-                        { value: "", label: t.projectInfo.select },
-                        ...years.map((y) => ({ value: String(y), label: String(y) })),
-                      ]}
-                    />
-                  </div>
-
-                  {/* Deuxième ligne: Engine Type - Power (HP) - Transmission */}
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.engineType}</label>
-                    <input
-                      type="text"
-                      value={engineType}
-                      onChange={(e) => setEngineType(e.target.value)}
-                      className={inputSmCls}
-                      placeholder={t.projectInfo.engineTypePlaceholder}
-                      spellCheck={false}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.power}</label>
-                    <input
-                      type="text"
-                      value={power}
-                      onChange={(e) => setPower(e.target.value)}
-                      className={inputSmCls}
-                      placeholder={t.projectInfo.powerPlaceholder}
-                      spellCheck={false}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.transmission}</label>
-                    <StyledSelect
-                      appearance="auto"
-                      value={transmissionType}
-                      onChange={setTransmissionType}
-                      className="w-full"
-                      options={[
-                        { value: "", label: t.projectInfo.select },
-                        { value: "Automatic", label: t.projectInfo.automatic },
-                        { value: "Manual", label: t.projectInfo.manual },
-                      ]}
-                    />
-                  </div>
-
-                  {/* Troisième ligne: Customer - Stage - Date */}
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.customer}</label>
-                    <input
-                      type="text"
-                      value={customer}
-                      onChange={(e) => setCustomer(e.target.value)}
-                      className={inputSmCls}
-                      placeholder={t.projectInfo.customerPlaceholder}
-                      spellCheck={false}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.stage}</label>
-                    <StyledSelect
-                      appearance="auto"
-                      value={stage}
-                      onChange={setStage}
-                      className="w-full"
-                      options={[
-                        { value: "", label: t.projectInfo.select },
-                        ...stages.map((s) => ({ value: s, label: s })),
-                      ]}
-                    />
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>{t.projectInfo.date}</label>
-                    <input
-                      type="date"
-                      value={date}
-                      readOnly
-                      className={`${inputSmCls} cursor-not-allowed opacity-75`}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Notes */}
               <div>
-                <label className={labelCls}>{t.projectInfo.notes}</label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={3}
-                  className={`${inputCls} resize-none`}
-                  placeholder={t.projectInfo.notesPlaceholder}
+                <label className={labelCls}>{t.projectInfo.year}</label>
+                <StyledSelect
+                  appearance="auto"
+                  value={String(year)}
+                  onChange={setYear}
+                  className="w-full"
+                  options={[
+                    { value: "", label: t.projectInfo.select },
+                    ...years.map((y) => ({ value: String(y), label: String(y) })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>{t.projectInfo.engineType}</label>
+                <input
+                  type="text"
+                  value={engineType}
+                  onChange={(e) => setEngineType(e.target.value)}
+                  className={inputSmCls}
+                  placeholder={t.projectInfo.engineTypePlaceholder}
                   spellCheck={false}
                 />
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-4">
-                <Button
-                  type="submit"
-                  className="flex-1 bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white"
-                >
-                  {t.common.save}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={onClose}
-                  variant="outline"
-                  className="flex-1"
-                >
-                  {t.common.close}
-                </Button>
+              <div>
+                <label className={labelCls}>{t.projectInfo.power}</label>
+                <input
+                  type="text"
+                  value={power}
+                  onChange={(e) => setPower(e.target.value)}
+                  className={inputSmCls}
+                  placeholder={t.projectInfo.powerPlaceholder}
+                  spellCheck={false}
+                />
               </div>
-            </form>
+
+              <div>
+                <label className={labelCls}>{t.projectInfo.transmission}</label>
+                <StyledSelect
+                  appearance="auto"
+                  value={transmissionType}
+                  onChange={setTransmissionType}
+                  className="w-full"
+                  options={[
+                    { value: "", label: t.projectInfo.select },
+                    { value: "Automatic", label: t.projectInfo.automatic },
+                    { value: "Manual", label: t.projectInfo.manual },
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>{t.projectInfo.customer}</label>
+                <input
+                  type="text"
+                  value={customer}
+                  onChange={(e) => setCustomer(e.target.value)}
+                  className={inputSmCls}
+                  placeholder={t.projectInfo.customerPlaceholder}
+                  spellCheck={false}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>{t.projectInfo.stage}</label>
+                <StyledSelect
+                  appearance="auto"
+                  value={stage}
+                  onChange={setStage}
+                  className="w-full"
+                  options={[
+                    { value: "", label: t.projectInfo.select },
+                    ...stages.map((s) => ({ value: s, label: s })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>{t.projectInfo.date}</label>
+                <input
+                  type="date"
+                  value={date}
+                  readOnly
+                  className={`${inputSmCls} cursor-not-allowed opacity-75`}
+                />
+              </div>
+            </div>
           </div>
-        </div>
+
+          {/* Notes */}
+          <div>
+            <label className={labelCls}>{t.projectInfo.notes}</label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+              className={`${inputCls} resize-none py-2`}
+              placeholder={t.projectInfo.notesPlaceholder}
+              spellCheck={false}
+            />
+          </div>
+
+          {/* Action Buttons */}
+          <div className={`flex justify-end gap-2 pt-4 border-t ${L ? "border-black/[0.09]" : "border-white/[0.09]"}`}>
+            <button
+              type="button"
+              onClick={onClose}
+              className={`h-8 px-3 rounded-md text-xs font-medium transition-colors ${L ? "text-[#4b5563] hover:bg-black/[0.04]" : "text-[#c9ced6] hover:bg-white/[0.05]"}`}
+            >
+              {t.common.close}
+            </button>
+            <button
+              type="submit"
+              className="h-8 px-3 rounded-md text-xs font-medium bg-[#e03e2d] hover:bg-[#c93324] text-white transition-colors"
+            >
+              {t.common.save}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -1325,7 +1313,7 @@ function FloatingWindow({
 
   return (
     <div
-      className="absolute border shadow-xl shadow-black/40 rounded-md overflow-hidden flex flex-col"
+      className="absolute border rounded-md overflow-hidden flex flex-col"
       style={{
         left: layout.x,
         top: layout.y,
@@ -1349,7 +1337,7 @@ function FloatingWindow({
         <Button
           variant="ghost"
           size="sm"
-          className={`h-6 w-6 p-0 ${getButtonHoverClass()} hover:bg-red-500/20`}
+          className={`h-6 w-6 p-0 ${getButtonHoverClass()} hover:bg-[#e03e2d]/15`}
           style={{ color: getWindowHeaderTextColor() }}
           onClick={onClose}
           onMouseDown={(e) => e.stopPropagation()}
@@ -1359,11 +1347,16 @@ function FloatingWindow({
         </Button>
       </div>
       <div className="flex-1 min-h-0 overflow-hidden bg-transparent relative">{children}</div>
-      <div
+      <svg
+        aria-hidden
         className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize"
-        style={{ background: `linear-gradient(135deg, transparent 50%, ${getBorderColor()} 50%)` }}
+        viewBox="0 0 16 16"
+        fill="none"
+        style={{ color: getBorderColor() }}
         onMouseDown={handleResizeStart}
-      />
+      >
+        <path d="M15 8L8 15M15 13L13 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
+      </svg>
     </div>
   );
 }
@@ -1614,7 +1607,7 @@ function PreviewWindow({
   return (
     <div
       ref={windowRef}
-      className="absolute border shadow-xl shadow-black/40 rounded-md overflow-hidden"
+      className="absolute border rounded-md overflow-hidden"
       style={{
         left: layout.x,
         top: layout.y,
@@ -1644,7 +1637,7 @@ function PreviewWindow({
         <Button
           variant="ghost"
           size="sm"
-          className={`h-6 w-6 p-0 ${getButtonHoverClass()} hover:bg-red-500/20`}
+          className={`h-6 w-6 p-0 ${getButtonHoverClass()} hover:bg-[#e03e2d]/15`}
           style={{ color: getWindowHeaderTextColor() }}
           onClick={onClose}
           onMouseDown={(e) => e.stopPropagation()}
@@ -1790,13 +1783,16 @@ function PreviewWindow({
       </div>
 
       {/* Resize handle */}
-      <div
+      <svg
+        aria-hidden
         className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize"
-        style={{
-          background: `linear-gradient(135deg, transparent 50%, ${getBorderColor()} 50%)`,
-        }}
+        viewBox="0 0 16 16"
+        fill="none"
+        style={{ color: getBorderColor() }}
         onMouseDown={handleResizeStart}
-      />
+      >
+        <path d="M15 8L8 15M15 13L13 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
+      </svg>
     </div>
   );
 }
@@ -1883,13 +1879,18 @@ function EditorPageContent() {
   // même élément d'un rendu à l'autre est ignoré par React.
   const wallpaperLayer = useMemo(() => (
     <>
-      {/* Ambient glassmorphism halos — the editor's native wallpaper */}
+      {/* Editor default wallpaper: faint hairline dot grid on graphite */}
       {editorWallpaper === 'editor' && (
-        <div aria-hidden className="absolute inset-0 z-0 pointer-events-none overflow-hidden" style={{ opacity: theme === 'light' ? 0.14 : 0.65 }}>
-          <div className="absolute rounded-full" style={{ width: 520, height: 520, left: -120, top: -140, filter: 'blur(90px)', background: 'radial-gradient(circle, #ef444488, transparent 70%)' }} />
-          <div className="absolute rounded-full" style={{ width: 620, height: 620, right: -160, top: 120, filter: 'blur(90px)', background: 'radial-gradient(circle, #2563eb77, transparent 70%)' }} />
-          <div className="absolute rounded-full" style={{ width: 480, height: 480, left: '32%', bottom: -200, filter: 'blur(90px)', background: 'radial-gradient(circle, #7c3aed66, transparent 70%)' }} />
-        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0 pointer-events-none"
+          style={{
+            backgroundImage: theme === 'light'
+              ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='1' cy='1' r='1' fill='%230f172a' fill-opacity='0.10'/%3E%3C/svg%3E\")"
+              : "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23ffffff' fill-opacity='0.06'/%3E%3C/svg%3E\")",
+            backgroundSize: '26px 26px',
+          }}
+        />
       )}
       {/* Traits animés clairs : canvas inversé, couleurs pré-inversées */}
       {editorWallpaper === 'lines-light' && (
@@ -1949,13 +1950,11 @@ function EditorPageContent() {
   const getSidebarBg = () => {
     switch (theme) {
       case 'light':
-        return 'linear-gradient(180deg, rgba(255,255,255,0.72), rgba(244,246,250,0.70))';
+        return 'rgba(255,255,255,0.94)';
       case 'oled':
-        return oledShowsWallpaper
-          ? 'linear-gradient(180deg, rgba(10,10,12,0.72), rgba(0,0,0,0.72))'
-          : 'linear-gradient(180deg, rgba(14,14,16,0.94), rgba(0,0,0,0.96))';
+        return oledShowsWallpaper ? 'rgba(10,10,12,0.72)' : '#000000';
       default:
-        return 'linear-gradient(180deg, rgba(16,18,26,0.72), rgba(10,11,15,0.72))';
+        return oledShowsWallpaper ? 'rgba(16,18,24,0.82)' : '#0f1116';
     }
   };
 
@@ -2214,6 +2213,7 @@ function EditorPageContent() {
       if (!changed) return prev;
       // Un axe édité, ou remis d'origine, est une modification à enregistrer
       if (!isLoadingVersionRef.current) {
+        // Axis edited: mark dirty
         setTimeout(() => setHasUnsavedChanges(true), 0);
       }
       return next;
@@ -2373,7 +2373,29 @@ function EditorPageContent() {
   const [modifyOperation, setModifyOperation] = useState<ModifyOperation>('add');
 
   // Command to send to active MapViewer when Zap button is clicked
-  const [modifyCommand, setModifyCommand] = useState<{ operation: ModifyOperation; value: number; timestamp: number } | null>(null);
+  const [modifyCommand, setModifyCommand] = useState<{ operation: MapOperation; value: number; timestamp: number } | null>(null);
+
+  // IDE workspace state (tabs, split, docked preview, command palette, map view options)
+  const [ideTabs, setIdeTabs] = useState<IdeTab[]>([]);
+  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const [splitTabId, setSplitTabId] = useState<string | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const [tabContextMenu, setTabContextMenu] = useState<{ tab: IdeTab; x: number; y: number } | null>(null);
+  const [ideValueSource, setIdeValueSource] = useState<MapValueSource>("mod");
+  const [ideValueFormat, setIdeValueFormat] = useState<MapValueFormat>("physical");
+  const [ideHeatmap, setIdeHeatmap] = useState(true);
+  const [ideMapOperation, setIdeMapOperation] = useState<MapOperation>("add");
+  const [ideMapOpValue, setIdeMapOpValue] = useState("1");
+  const [idePreviewOpen, setIdePreviewOpen] = useState(false);
+  const [mapTreeFilter, setMapTreeFilter] = useState<"all" | "changed" | "favorites" | "open">("all");
+  const [favoriteMaps, setFavoriteMaps] = useState<Set<number>>(new Set());
+  const ideSessionLoadedRef = useRef<string | null>(null);
+  const sidebarSearchInputRef = useRef<HTMLInputElement>(null);
+  const undoStackRef = useRef<Map<number, Record<string, number>>[]>([]);
+  const redoStackRef = useRef<Map<number, Record<string, number>>[]>([]);
+  const skipHistoryRef = useRef(false);
+  const [historyVersion, setHistoryVersion] = useState(0);
 
   // Sync easyViewMode with settings when settings change (for newly loaded settings)
   useEffect(() => {
@@ -4728,10 +4750,14 @@ function EditorPageContent() {
       const currentCellsStr = JSON.stringify(currentCells || {});
 
       // Only update if actually different
-      if (newCellsStr === currentCellsStr) {
-        return prev; // No change, return same reference
-      }
+      if (newCellsStr === currentCellsStr) return prev; // No change, return same reference
 
+      if (!isLoadingVersionRef.current && !skipHistoryRef.current) {
+        const snapshot = new Map<number, Record<string, number>>();
+        prev.forEach((v, k) => snapshot.set(k, { ...v }));
+        undoStackRef.current = [...undoStackRef.current.slice(-49), snapshot];
+        redoStackRef.current = [];
+      }
       if (Object.keys(changedCells).length === 0) {
         next.delete(mapAddress);
       } else {
@@ -4741,6 +4767,9 @@ function EditorPageContent() {
       // Mark as dirty only if NOT loading a version (real user edit)
       // We check inside the setter to ensure we only mark dirty for actual changes
       if (!isLoadingVersionRef.current) {
+        // Axis edited: mark dirty
+        setIdeTabs((tabs) => tabs.map((tab) => (tab.id === `map:${mapAddress}` && tab.preview ? { ...tab, preview: false } : tab)));
+        if (!skipHistoryRef.current) setTimeout(() => setHistoryVersion((v) => v + 1), 0);
         // Use setTimeout to avoid setState during render
         setTimeout(() => setHasUnsavedChanges(true), 0);
       }
@@ -4861,6 +4890,11 @@ function EditorPageContent() {
     if (!projectData?.fileId) return;
     if (olsProjectBlocked()) return;
     // Déjà ouverte : devant, comme une map qu'on reclique, sans la déplacer
+    setIdeTabs((prev) => {
+      if (prev.some((tab) => tab.id === "power")) return prev;
+      return [...prev, { id: "power", kind: "power", title: t.dashboard.powerTitle || "Power", preview: false }];
+    });
+    setActiveTabId("power");
     if (powerFile) {
       bringPowerToFront();
       return;
@@ -5118,12 +5152,299 @@ function EditorPageContent() {
   }, [projectData, allMapModifications, mapAxisLabels, mapDisplaySettingsStore]);
 
   // Handle modify apply from toolbar (add/fill to active map's selected cells)
-  const handleModifyApply = useCallback((operation: ModifyOperation, value: number) => {
+  const handleModifyApply = useCallback((operation: MapOperation, value: number) => {
     if (!activeMapAddress) return;
 
     // Send command to MapViewer - it will handle the modification of selected cells
     setModifyCommand({ operation, value, timestamp: Date.now() });
   }, [activeMapAddress]);
+
+  const handleIdeUndo = useCallback(() => {
+    const prevSnapshot = undoStackRef.current.pop();
+    if (!prevSnapshot) return;
+    skipHistoryRef.current = true;
+    setAllMapModifications((curr) => {
+      const currCopy = new Map<number, Record<string, number>>();
+      curr.forEach((v, k) => currCopy.set(k, { ...v }));
+      redoStackRef.current = [...redoStackRef.current.slice(-49), currCopy];
+      return prevSnapshot;
+    });
+    setHasUnsavedChanges(true);
+    setHistoryVersion((v) => v + 1);
+    setTimeout(() => { skipHistoryRef.current = false; }, 0);
+  }, []);
+
+  const handleIdeRedo = useCallback(() => {
+    const nextSnapshot = redoStackRef.current.pop();
+    if (!nextSnapshot) return;
+    skipHistoryRef.current = true;
+    setAllMapModifications((curr) => {
+      const currCopy = new Map<number, Record<string, number>>();
+      curr.forEach((v, k) => currCopy.set(k, { ...v }));
+      undoStackRef.current = [...undoStackRef.current.slice(-49), currCopy];
+      return nextSnapshot;
+    });
+    setHasUnsavedChanges(true);
+    setHistoryVersion((v) => v + 1);
+    setTimeout(() => { skipHistoryRef.current = false; }, 0);
+  }, []);
+
+  // IDE tab & session helpers
+  const toggleFavoriteMap = useCallback((address: number) => {
+    setFavoriteMaps((prev) => {
+      const next = new Set(prev);
+      if (next.has(address)) next.delete(address);
+      else next.add(address);
+      return next;
+    });
+  }, []);
+
+  const openIdeTab = useCallback((tab: IdeTab, options?: { preview?: boolean; activate?: boolean }) => {
+    const shouldActivate = options?.activate !== false;
+    const isPreview = options?.preview === true;
+    setIdeTabs((prev) => {
+      const existing = prev.find((item) => item.id === tab.id);
+      if (existing) {
+        if (!isPreview && existing.preview) {
+          return prev.map((item) => (item.id === tab.id ? { ...item, ...tab, preview: false } : item));
+        }
+        return prev;
+      }
+      if (isPreview) {
+        const previewIdx = prev.findIndex((item) => item.preview);
+        if (previewIdx !== -1) {
+          const next = [...prev];
+          next[previewIdx] = { ...tab, preview: true };
+          return next;
+        }
+        return [...prev, { ...tab, preview: true }];
+      }
+      return [...prev, { ...tab, preview: false }];
+    });
+    if (shouldActivate) {
+      setActiveTabId(tab.id);
+      if (tab.id.startsWith("map:")) {
+        const addr = Number(tab.id.slice(4));
+        if (Number.isFinite(addr)) {
+          setActiveMapAddress(addr);
+          setIsHexdumpActive(false);
+          const info = mapSelectionInfoRef.current.get(addr);
+          setGlobalCursorInfo(info || null);
+        }
+      } else if (tab.id === "hexdump") {
+        setIsHexdumpActive(true);
+        setActiveMapAddress(null);
+        setGlobalCursorInfo(null);
+      }
+    }
+  }, []);
+
+  const activateIdeTab = useCallback((tabId: string) => {
+    setActiveTabId(tabId);
+    if (tabId.startsWith("map:")) {
+      const addr = Number(tabId.slice(4));
+      if (Number.isFinite(addr)) {
+        setActiveMapAddress(addr);
+        setIsHexdumpActive(false);
+        const info = mapSelectionInfoRef.current.get(addr);
+        setGlobalCursorInfo(info || null);
+      }
+    } else if (tabId === "hexdump") {
+      setIsHexdumpActive(true);
+      setActiveMapAddress(null);
+      setGlobalCursorInfo(null);
+    }
+  }, []);
+
+  const pinIdeTab = useCallback((tabId: string) => {
+    setIdeTabs((prev) => prev.map((tab) => (tab.id === tabId ? { ...tab, preview: false } : tab)));
+  }, []);
+
+  const closeIdeTab = useCallback((tabId: string) => {
+    setIdeTabs((prev) => {
+      const idx = prev.findIndex((tab) => tab.id === tabId);
+      if (idx === -1) return prev;
+      const next = prev.filter((tab) => tab.id !== tabId);
+      if (activeTabId === tabId) {
+        const fallback = next[idx] || next[idx - 1] || null;
+        setActiveTabId(fallback?.id ?? null);
+        if (fallback?.id.startsWith("map:")) {
+          const addr = Number(fallback.id.slice(4));
+          setActiveMapAddress(Number.isFinite(addr) ? addr : null);
+        } else {
+          setActiveMapAddress(null);
+        }
+      }
+      return next;
+    });
+    if (splitTabId === tabId) setSplitTabId(null);
+    if (tabId.startsWith("map:")) {
+      const addr = Number(tabId.slice(4));
+      if (Number.isFinite(addr)) {
+        setOpenMaps((prev) => prev.filter((m) => m.address !== addr));
+        mapSelectionInfoRef.current.delete(addr);
+      }
+    }
+  }, [activeTabId, splitTabId]);
+
+  const toggleIdeSplit = useCallback((tabId: string) => {
+    setSplitTabId((prev) => (prev === tabId ? null : tabId));
+  }, []);
+
+  useEffect(() => {
+    const projectKey = projectData?.fileId || projectData?.project_name;
+    if (!projectKey || ideSessionLoadedRef.current === projectKey) return;
+    ideSessionLoadedRef.current = projectKey;
+    try {
+      const favRaw = localStorage.getItem(`zedsuite-ide-favs:${projectKey}`);
+      if (favRaw) {
+        const parsed = JSON.parse(favRaw);
+        if (Array.isArray(parsed)) setFavoriteMaps(new Set(parsed.map(Number).filter(Number.isFinite)));
+      }
+      const sessRaw = localStorage.getItem(`zedsuite-ide-session:${projectKey}`);
+      if (sessRaw) {
+        const sess = JSON.parse(sessRaw);
+        if (Array.isArray(sess?.tabs) && sess.tabs.length > 0) {
+          const validMaps = new Map((projectData?.detectionResults?.maps || []).map((m) => [m.address, m]));
+          const restoredTabs: IdeTab[] = [];
+          const restoredMaps: MapData[] = [];
+          for (const t of sess.tabs) {
+            if (typeof t?.id !== "string") continue;
+            if (t.id.startsWith("map:")) {
+              const addr = Number(t.id.slice(4));
+              const found = validMaps.get(addr);
+              if (found) {
+                restoredTabs.push({ id: t.id, kind: "map", title: found.name, subtitle: `0x${addr.toString(16).toUpperCase()}`, preview: false });
+                restoredMaps.push(found);
+              }
+            } else if (["hexdump", "diff", "power"].includes(t.kind)) {
+              restoredTabs.push({ id: t.id, kind: t.kind, title: t.title || t.id, preview: false });
+            }
+          }
+          if (restoredTabs.length > 0) {
+            setIdeTabs(restoredTabs);
+            if (restoredMaps.length > 0) setOpenMaps(restoredMaps);
+            const active = restoredTabs.find((t) => t.id === sess.activeTabId) || restoredTabs[0];
+            setActiveTabId(active.id);
+            if (active.id.startsWith("map:")) setActiveMapAddress(Number(active.id.slice(4)));
+            if (sess.splitTabId && restoredTabs.some((t) => t.id === sess.splitTabId)) {
+              setSplitTabId(sess.splitTabId);
+            }
+            return;
+          }
+        }
+      }
+    } catch {
+      // ignore invalid session storage
+    }
+    setIdeTabs([{ id: "hexdump", kind: "hexdump", title: "Hexdump", preview: false }]);
+    setActiveTabId("hexdump");
+  }, [projectData?.fileId, projectData?.project_name, projectData?.detectionResults?.maps]);
+
+  useEffect(() => {
+    const projectKey = projectData?.fileId || projectData?.project_name;
+    if (!projectKey || ideSessionLoadedRef.current !== projectKey) return;
+    try {
+      localStorage.setItem(
+        `zedsuite-ide-session:${projectKey}`,
+        JSON.stringify({ tabs: ideTabs.map((t) => ({ id: t.id, kind: t.kind, title: t.title })), activeTabId, splitTabId })
+      );
+      localStorage.setItem(`zedsuite-ide-favs:${projectKey}`, JSON.stringify(Array.from(favoriteMaps)));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [ideTabs, activeTabId, splitTabId, favoriteMaps, projectData?.fileId, projectData?.project_name]);
+
+  useEffect(() => {
+    setIdeTabs((prev) => {
+      let changed = false;
+      const next = prev.map((tab) => {
+        if (tab.kind !== "map") return tab;
+        const addr = Number(tab.id.slice(4));
+        const dirty = allMapModifications.has(addr) || mapAxisLabels.has(addr);
+        if (tab.dirty !== dirty) {
+          changed = true;
+          return { ...tab, dirty };
+        }
+        return tab;
+      });
+      return changed ? next : prev;
+    });
+  }, [allMapModifications, mapAxisLabels]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+      const ctrl = e.ctrlKey || e.metaKey;
+
+      if (ctrl && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((v) => !v);
+        return;
+      }
+      if (ctrl && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setSidebarCollapsed(false);
+        setTimeout(() => sidebarSearchInputRef.current?.focus(), 40);
+        return;
+      }
+      if (ctrl && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setSidebarCollapsed((v) => !v);
+        return;
+      }
+      if (ctrl && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void handleSaveRef.current?.();
+        return;
+      }
+      if (ctrl && e.key.toLowerCase() === "w") {
+        if (activeTabId) {
+          e.preventDefault();
+          closeIdeTab(activeTabId);
+        }
+        return;
+      }
+      if (ctrl && e.key === "Tab") {
+        if (ideTabs.length > 1) {
+          e.preventDefault();
+          const idx = ideTabs.findIndex((t) => t.id === activeTabId);
+          const nextIdx = e.shiftKey
+            ? (idx <= 0 ? ideTabs.length - 1 : idx - 1)
+            : (idx + 1) % ideTabs.length;
+          activateIdeTab(ideTabs[nextIdx].id);
+        }
+        return;
+      }
+      if (ctrl && e.shiftKey && e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        setIdeValueSource((prev) => (prev === "mod" ? "ori" : prev === "ori" ? "delta" : "mod"));
+        return;
+      }
+      if (ctrl && !isInput && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        handleIdeUndo();
+        return;
+      }
+      if (ctrl && !isInput && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) {
+        e.preventDefault();
+        handleIdeRedo();
+        return;
+      }
+      if (ctrl && activeMapAddress && ["1", "2", "3"].includes(e.key)) {
+        e.preventDefault();
+        const mode = e.key === "1" ? "text" : e.key === "2" ? "2d" : "3d";
+        setMapViewModes((prev) => {
+          const next = new Map(prev);
+          next.set(activeMapAddress, mode);
+          return next;
+        });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeTabId, ideTabs, activeMapAddress, closeIdeTab, activateIdeTab, handleIdeUndo, handleIdeRedo]);
 
   // Helper function to count unsaved modifications
   const getUnsavedModificationsCount = useCallback(() => {
@@ -6336,7 +6657,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
   // premier outil arrive à la version suivante
   const renderToolsMenu = (placement: 'below' | 'side') => (
     <div
-      className={`absolute z-50 min-w-[220px] p-1.5 border rounded-lg shadow-lg ${placement === 'below' ? 'top-full right-0 mt-1' : 'top-0 left-full ml-2'}`}
+      className={`absolute z-50 min-w-[220px] p-1 border rounded-md ${placement === 'below' ? 'top-full right-0 mt-1' : 'top-0 left-full ml-2'}`}
       style={{
         backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.92)' : theme === 'oled' ? 'rgba(16,16,19,0.96)' : 'rgba(24,27,37,0.92)',
         backdropFilter: 'blur(14px)',
@@ -6385,9 +6706,21 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
     });
     // Définir cette map comme active pour le curseur global
     setActiveMapAddress(map.address);
+    openIdeTab(
+      {
+        id: `map:${map.address}`,
+        kind: "map",
+        title: map.name || `0x${map.address.toString(16).toUpperCase()}`,
+        subtitle: `0x${map.address.toString(16).toUpperCase()}`,
+        dirty: allMapModifications.has(map.address) || mapAxisLabels.has(map.address),
+      },
+      { preview: true, activate: true }
+    );
   };
 
   const handleCloseMapWindow = (mapAddress: number) => {
+    setIdeTabs((prev) => prev.filter((tab) => tab.id !== `map:${mapAddress}`));
+    setSplitTabId((prev) => (prev === `map:${mapAddress}` ? null : prev));
     userResizedMapsRef.current.delete(mapAddress);
     setOpenMaps((prev) => prev.filter((m) => m.address !== mapAddress));
     setMapViewModes((prev) => {
@@ -6742,6 +7075,13 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
    *  en hexadécimal, la même que celle affichée devant chaque ligne. */
   const mapSearchTerm = mapSearch.trim().toLowerCase();
   const matchesMapSearch = (map: MapData) => {
+    if (mapTreeFilter === "changed" && !allMapModifications.has(map.address) && !mapAxisLabels.has(map.address)) return false;
+    if (mapTreeFilter === "favorites" && !favoriteMaps.has(map.address)) return false;
+    if (mapTreeFilter === "open" && !ideTabs.some((t) => t.id === `map:${map.address}`)) return false;
+    if (mapSearchTerm) {
+      const cat = (map.category || map.subcategory || "").toLowerCase();
+      if (cat.includes(mapSearchTerm)) return true;
+    }
     if (!mapSearchTerm) return true;
     const name = (map.name || "").toLowerCase();
     const addr = (map.address || 0).toString(16).toLowerCase();
@@ -6874,7 +7214,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       <div className="flex items-center justify-center min-h-screen" style={{ background: getBackgroundColor() }}>
         <div className="flex flex-col items-center gap-4">
           <div className={`loader loader-lg${theme === 'light' ? ' loader-light' : ''}`} />
-          <p className={theme === 'light' ? 'text-slate-500' : 'text-slate-400'}>{t.common.loading}</p>
+          <p className={theme === 'light' ? 'text-[#6b7280]' : 'text-slate-400'}>{t.common.loading}</p>
         </div>
       </div>
     );
@@ -6900,9 +7240,9 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                 >
                   <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${expandedFolders.has(rootKey) ? "rotate-90" : ""}`} style={{ color: getTextColor() }} />
                   {expandedFolders.has(rootKey) ? (
-                    <FolderOpen className={`w-4 h-4 transition-colors ${theme === 'light' ? 'text-amber-600' : 'text-yellow-500'}`} />
+                    <FolderOpen className={`w-4 h-4 transition-colors ${theme === 'light' ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`} />
                   ) : (
-                    <Folder className={`w-4 h-4 transition-colors ${theme === 'light' ? 'text-amber-600' : 'text-yellow-500'}`} />
+                    <Folder className={`w-4 h-4 transition-colors ${theme === 'light' ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`} />
                   )}
                   <span className="text-sm" style={{ color: theme === 'light' ? '#000000' : 'rgba(255, 255, 255, 0.7)' }}>{rootLabel}</span>
                 </button>
@@ -6913,10 +7253,10 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                   <button
                     onClick={() => setShowMappackHealth(true)}
                     title={t.mappackHealth.title}
-                    className={`flex-shrink-0 px-1.5 h-5 flex items-center rounded-full text-[10px] font-semibold tabular-nums transition-colors ${
+                    className={`flex-shrink-0 px-1.5 h-5 flex items-center rounded-md border text-[10px] font-medium tabular-nums transition-colors ${
                       missingExpected.length === 0
-                        ? (theme === 'light' ? 'bg-emerald-500/20 text-emerald-700 hover:bg-emerald-500/35' : 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/30')
-                        : (theme === 'light' ? 'bg-orange-500/20 text-orange-700 hover:bg-orange-500/35' : 'bg-orange-500/15 text-orange-400 hover:bg-orange-500/30')
+                        ? (theme === 'light' ? 'bg-black/[0.03] border-black/[0.10] text-[#374151] hover:bg-black/[0.06]' : 'bg-white/[0.04] border-white/[0.10] text-[#c9ced6] hover:bg-white/[0.07]')
+                        : (theme === 'light' ? 'bg-black/[0.03] border-black/[0.10] text-[#b82c1e] hover:bg-black/[0.06]' : 'bg-white/[0.04] border-white/[0.10] text-[#f06a5a] hover:bg-white/[0.07]')
                     }`}
                   >
                     {mappackConfidence}%
@@ -6960,9 +7300,9 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                       )
                     }
                     title={t.toolbar.exportMappack}
-                    className={`group flex-shrink-0 flex items-center px-2 py-0.5 mr-1 rounded-md bg-gradient-to-r from-red-600 via-red-500 to-orange-500 text-xs font-medium ${theme === 'light' ? 'text-black' : 'text-white'}`}
+                    className={`group flex-shrink-0 flex items-center px-2 py-0.5 mr-1 rounded border text-xs font-medium transition-colors ${theme === 'light' ? 'bg-white border-black/[0.10] text-[#374151] hover:bg-black/[0.04] hover:text-[#111827]' : 'bg-white/[0.04] border-white/[0.09] text-[#cbd0da] hover:bg-white/[0.09] hover:text-white'}`}
                   >
-                    <FileJson className={`w-3.5 h-3.5 flex-shrink-0 ${theme === 'light' ? 'text-black' : 'text-white'}`} />
+                    <FileJson className="w-3.5 h-3.5 flex-shrink-0" />
                     <span
                       className={`overflow-hidden whitespace-nowrap transition-all duration-300 group-hover:max-w-[80px] group-hover:opacity-100 group-hover:ml-1.5 ${
                         mappackExportHint ? 'max-w-[80px] opacity-100 ml-1.5' : 'max-w-0 opacity-0 ml-0'
@@ -6980,13 +7320,9 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                   <button
                     onClick={handleUnlockMappack}
                     disabled={mappackUnlocking}
-                    className={`w-full relative overflow-hidden rounded-xl backdrop-blur-md border px-4 py-2.5 flex items-center justify-center gap-2.5 transition-all duration-500 ${
-                      mappackUnlocking ? 'opacity-60 cursor-wait' : 'hover:scale-[1.02] hover:shadow-xl'
-                    } ${
-                      theme === 'light'
-                        ? 'bg-gradient-to-r from-red-600/90 via-red-500/90 to-orange-500/90 border-red-500/50 hover:shadow-red-500/30'
-                        : 'bg-gradient-to-r from-red-600/90 via-red-500/90 to-orange-500/90 border-white/10 hover:shadow-red-500/30'
-                    }`}
+                    className={`w-full rounded-md border px-3 py-2 flex items-center justify-center gap-2 transition-colors ${
+                      mappackUnlocking ? 'opacity-60 cursor-wait' : ''
+                    } bg-[#e03e2d] hover:bg-[#c93324] border-[#e03e2d] text-white`}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: theme === 'light' ? '#000' : '#fff' }}>
                         <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
@@ -7039,16 +7375,16 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                             </svg>
                           )}
                           {expandedFolders.has(folder) ? (
-                            <FolderOpen className={`w-3 h-3 transition-colors ${theme === 'light' ? 'text-amber-600' : 'text-yellow-500'}`} />
+                            <FolderOpen className={`w-3 h-3 transition-colors ${theme === 'light' ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`} />
                           ) : (
-                            <Folder className={`w-3 h-3 transition-colors ${theme === 'light' ? 'text-amber-600' : 'text-yellow-500'}`} />
+                            <Folder className={`w-3 h-3 transition-colors ${theme === 'light' ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`} />
                           )}
                           <span
                             className={`text-xs ${folderHasModifiedMap ? (theme === 'light' ? MODIFIED_TEXT_GRADIENT_LIGHT : MODIFIED_TEXT_GRADIENT_DARK) : ''}`}
                             style={folderHasModifiedMap ? undefined : { color: folderTextColor }}
                           >{folder}</span>
                           <span
-                            className="text-[10px] ml-auto px-1.5 rounded-full border tabular-nums text-center"
+                            className="text-[10px] ml-auto px-1.5 rounded-[3px] border tabular-nums text-center"
                             style={{
                               color: folderCountColor,
                               backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.045)',
@@ -7169,8 +7505,391 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
               </div>
             </div>
   );
+  const ideStrings = useIdeStrings();
+  const ideColors = idePalette(theme);
+  const ideVersionName = versions.find((v) => v.id === currentVersionId)?.name || "Ori";
+  const ideChecksumLabel =
+    checksumStatus === "ok"
+      ? t.checksum.statusOk
+      : checksumStatus === "bad"
+        ? t.checksum.statusInvalid
+        : checksumStatus === "checking"
+          ? t.checksum.statusChecking
+          : t.checksum.statusUnsupported;
+
+  const ideDiffEntries: DiffEntry[] = (() => {
+    const entries: DiffEntry[] = [];
+    const mapsByAddr = new Map((projectData?.detectionResults?.maps || []).map((m) => [m.address, m]));
+    allMapModifications.forEach((mods, address) => {
+      const cells = Object.keys(mods);
+      if (cells.length === 0) return;
+      const map = mapsByAddr.get(address);
+      const values = Object.values(mods);
+      const maxDelta = values.length > 0 ? values.reduce((acc, v) => (Math.abs(v) > Math.abs(acc) ? v : acc), 0) : 0;
+      entries.push({
+        address,
+        name: map?.name || `0x${address.toString(16).toUpperCase()}`,
+        cells: cells.length,
+        maxDelta,
+      });
+    });
+    return entries;
+  })();
+
+  const ideSelectionStats = (() => {
+    const cells = globalCursorInfo?.selectedCells;
+    if (!cells || cells.length === 0) return null;
+    let min = Infinity;
+    let max = -Infinity;
+    let sum = 0;
+    for (const c of cells) {
+      if (c.value < min) min = c.value;
+      if (c.value > max) max = c.value;
+      sum += c.value;
+    }
+    return { min, max, avg: sum / cells.length };
+  })();
+
+  const ideSelectionSummary = globalCursorInfo
+    ? `${globalCursorInfo.mapName} · ${globalCursorInfo.dimensions}${
+        globalCursorInfo.selectedCount > 0 ? ` · ${globalCursorInfo.selectedCount} ${ideStrings.selectedShort}` : ""
+      }`
+    : undefined;
+
+  const idePaletteMaps = (projectData?.detectionResults?.maps || [])
+    .filter((m) => !isLimpMap(m.name) && !isInactiveLaunchControl(m))
+    .map((m) => ({
+      name: m.name,
+      address: m.address,
+      category: m.category || m.subcategory || undefined,
+      dimensions: m.dimensions?.TwoDimensional
+        ? `${m.dimensions.TwoDimensional.cols}×${m.dimensions.TwoDimensional.rows}`
+        : m.dimensions?.OneDimensional
+          ? `${m.dimensions.OneDimensional.length}`
+          : undefined,
+    }));
+
+  const idePaletteActions: PaletteAction[] = [
+    { id: "save", label: ideStrings.actSave, group: ideStrings.groupActions, shortcut: "Ctrl+S", run: () => void handleSave() },
+    { id: "import", label: ideStrings.actImport, group: ideStrings.groupActions, run: () => void handleImport() },
+    { id: "export", label: ideStrings.actExport, group: ideStrings.groupActions, run: () => void handleExport() },
+    { id: "undo", label: ideStrings.actUndo, group: ideStrings.groupActions, shortcut: "Ctrl+Z", run: handleIdeUndo },
+    { id: "redo", label: ideStrings.actRedo, group: ideStrings.groupActions, shortcut: "Ctrl+Y", run: handleIdeRedo },
+    { id: "hexdump", label: ideStrings.actOpenHexdump, group: ideStrings.groupTools, run: () => openIdeTab({ id: "hexdump", kind: "hexdump", title: "Hexdump" }) },
+    { id: "diff", label: ideStrings.actOpenDiff, group: ideStrings.groupTools, run: () => openIdeTab({ id: "diff", kind: "diff", title: ideStrings.diff }) },
+    { id: "compare", label: ideStrings.actCompare, group: ideStrings.groupTools, run: () => setIsCompareOpen(true) },
+    { id: "power", label: ideStrings.actPower, group: ideStrings.groupTools, run: () => { void openPowerEstimate(); openIdeTab({ id: "power", kind: "power", title: t.dashboard.powerTitle || ideStrings.power }); } },
+    { id: "dtc", label: ideStrings.actDtc, group: ideStrings.groupTools, run: () => setIsDTCOpen(true) },
+    { id: "checksum", label: ideStrings.actRecalcChecksum, group: ideStrings.groupTools, run: handleRecalcChecksum },
+    { id: "preview", label: idePreviewOpen ? ideStrings.actHidePreview : ideStrings.actShowPreview, group: ideStrings.groupView, run: () => setIdePreviewOpen((v) => !v) },
+    { id: "sidebar", label: sidebarCollapsed ? ideStrings.actShowSidebar : ideStrings.actHideSidebar, group: ideStrings.groupView, shortcut: "Ctrl+B", run: () => setSidebarCollapsed((v) => !v) },
+    { id: "settings", label: ideStrings.actSettings, group: ideStrings.groupView, run: () => setIsSettingsOpen(true) },
+  ];
+
+  const ideActiveTab = ideTabs.find((t) => t.id === activeTabId) || null;
+  const ideSplitTab = splitTabId ? ideTabs.find((t) => t.id === splitTabId) || null : null;
+  const ideCanUndo = undoStackRef.current.length > 0 || historyVersion < 0;
+  const ideCanRedo = redoStackRef.current.length > 0 || historyVersion < 0;
+
+  const renderIdeTabContent = (tab: IdeTab | null, isPrimaryPane: boolean) => {
+    if (!tab) {
+      return (
+        <IdeEmptyState
+          theme={theme}
+          title={ideStrings.emptyTitle}
+          hint={ideStrings.emptyHint}
+          onOpenPalette={() => setCommandPaletteOpen(true)}
+        />
+      );
+    }
+
+    if (tab.kind === "hexdump") {
+      return (
+        <div className="flex flex-col w-full h-full min-h-0" style={{ background: ideColors.surface }}>
+          <div className="flex h-8 flex-shrink-0 items-center gap-2 border-b px-2 text-[11px]" style={{ borderColor: ideColors.border, background: ideColors.panel }}>
+            <span className="text-[10px] uppercase tracking-wide" style={{ color: ideColors.faint }}>{ideStrings.dataGroup}</span>
+            <button type="button" onClick={() => setHexdumpSize(hexdumpSize === "8b" ? "16b" : "8b")} className="h-5 rounded-[3px] border px-1.5 font-mono" style={{ borderColor: ideColors.border, color: ideColors.text, background: ideColors.surface }}>{hexdumpSize}</button>
+            <button type="button" onClick={() => setHexdumpByteOrder(hexdumpByteOrder === "hilo" ? "lohi" : "hilo")} className="h-5 rounded-[3px] border px-1.5 font-mono" style={{ borderColor: ideColors.border, color: ideColors.text, background: ideColors.surface }}>{hexdumpByteOrder === "hilo" ? "HiLo" : "LoHi"}</button>
+            <span className="mx-1 h-3 w-px" style={{ background: ideColors.border }} />
+            <span className="text-[10px] uppercase tracking-wide" style={{ color: ideColors.faint }}>{ideStrings.formatGroup}</span>
+            <button type="button" onClick={() => setHexdumpFormat(hexdumpFormat === "hex" ? "dec" : "hex")} className="h-5 rounded-[3px] border px-1.5 font-mono" style={{ borderColor: ideColors.border, color: ideColors.text, background: ideColors.surface }}>{hexdumpFormat === "hex" ? "Hex" : "Dec"}</button>
+            <div className="flex-1" />
+            <button type="button" onClick={() => setShowSearchModal(true)} className="h-5 rounded-[3px] border px-2" style={{ borderColor: ideColors.border, color: ideColors.muted }}>{ideStrings.search}</button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-hidden relative">
+            <HexdumpViewer
+              fileData={hexdumpDisplayData.length > 0 ? hexdumpDisplayData : projectData.file_data}
+              originalFileData={originalFileDataRef.current ?? undefined}
+              fileName={projectData.file_name}
+              size={hexdumpSize}
+              byteOrder={hexdumpByteOrder}
+              format={hexdumpFormat}
+              containerWidth="100%"
+              minWidthOverride="0px"
+              theme={theme}
+              mapRegions={mappackUnlocked ? projectData.detectionResults.maps.map(m => ({
+                name: m.name,
+                address: m.address,
+                size: m.size,
+                codeblock_id: m.codeblock_id,
+                dimensions: m.dimensions,
+              })) : []}
+              selectedMapAddress={hexdumpScrollToAddress}
+              onScrollComplete={() => setHexdumpScrollToAddress(null)}
+              onMapClick={(mapRegion) => {
+                const found = projectData.detectionResults.maps.find(m => m.address === mapRegion.address);
+                if (found) handleMapClick(found);
+              }}
+              searchResults={searchResults}
+              currentSearchIndex={currentSearchIndex}
+              searchDataSize={hexdumpSize}
+              scrollKey={hexdumpScrollKey}
+              onSearchClick={() => setShowSearchModal(true)}
+              searchButtonLabel={t.search?.button || "Search"}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (tab.kind === "diff") {
+      return (
+        <DiffPanel
+          theme={theme}
+          entries={ideDiffEntries}
+          onOpenMap={(address) => {
+            const found = projectData.detectionResults.maps.find((m) => m.address === address);
+            if (found) handleMapClick(found);
+          }}
+          onOpenCompare={() => setIsCompareOpen(true)}
+        />
+      );
+    }
+
+    if (tab.kind === "power") {
+      return (
+        <div className="flex flex-col w-full h-full min-h-0 overflow-auto p-3" style={{ background: ideColors.surface }}>
+          {powerFile ? (
+            <PowerEstimateModal
+              embedded
+              file={powerFile}
+              onClose={() => closeIdeTab(tab.id)}
+              live={{
+                versionId: currentVersionId || "",
+                getState: getLivePowerState,
+                refreshKey: powerRefreshKey,
+              }}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-xs" style={{ color: ideColors.muted }}>
+              <button type="button" onClick={() => void openPowerEstimate()} className="h-7 rounded-[3px] border px-3" style={{ borderColor: ideColors.border, color: ideColors.text }}>
+                {ideStrings.runPowerEstimate}
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (tab.kind === "map") {
+      const addr = Number(tab.id.slice(4));
+      const map = projectData.detectionResults.maps.find((m) => m.address === addr) || openMaps.find((m) => m.address === addr);
+      if (!map) {
+        return <IdeEmptyState theme={theme} title={ideStrings.mapNotFound} hint={ideStrings.mapNotFoundHint} onOpenPalette={() => setCommandPaletteOpen(true)} />;
+      }
+      const mode = mapViewModes.get(map.address) || "text";
+      const mapSettings = mapDisplaySettingsStore.get(map.address);
+      const defaults = getDefaultMapDisplaySettings(map);
+      const is2D = !!(map.dimensions?.TwoDimensional);
+      const mapModifications = allMapModifications.get(map.address);
+      const persistedAxes = mapAxisLabels.get(map.address);
+
+      return (
+        <div className="flex flex-col w-full h-full min-h-0 overflow-hidden" style={{ background: ideColors.surface }}>
+          <MapToolbar
+            theme={theme}
+            viewMode={mode}
+            onViewModeChange={(nextMode) => handleViewModeChange(map.address, nextMode)}
+            canShow2D={true}
+            canShow3D={is2D}
+            valueSource={ideValueSource}
+            onValueSourceChange={setIdeValueSource}
+            valueFormat={ideValueFormat}
+            onValueFormatChange={setIdeValueFormat}
+            heatmap={ideHeatmap}
+            onHeatmapToggle={() => setIdeHeatmap((v) => !v)}
+            operation={ideMapOperation}
+            onOperationChange={setIdeMapOperation}
+            operationValue={ideMapOpValue}
+            onOperationValueChange={setIdeMapOpValue}
+            onApplyOperation={() => {
+              const parsed = Number(ideMapOpValue.replace(",", "."));
+              setActiveMapAddress(map.address);
+              handleModifyApply(ideMapOperation, Number.isFinite(parsed) ? parsed : 0);
+            }}
+            selectionCount={isPrimaryPane ? (globalCursorInfo?.selectedCount ?? 0) : 0}
+            selectionStats={isPrimaryPane ? ideSelectionStats : null}
+            factor={mapSettings?.factor ?? defaults.factor ?? 1}
+            offset={mapSettings?.offset ?? defaults.offset ?? 0}
+            onFactorOffsetChange={({ factor, offset }) => {
+              handleSaveMapDisplaySettings(map.address, {
+                ...(mapSettings ?? defaults),
+                factor,
+                offset,
+              });
+            }}
+            onOpenProperties={() => handleOpenMapProperties(map)}
+            onViewInHexdump={() => {
+              setHexdumpScrollToAddress(map.address);
+              openIdeTab({ id: "hexdump", kind: "hexdump", title: "Hexdump" });
+            }}
+          />
+          <div className="flex-1 min-h-0 overflow-hidden relative">
+            <MapViewer
+              key={map.address}
+              embedded
+              valueSource={ideValueSource}
+              valueFormat={ideValueFormat}
+              heatmapEnabled={ideHeatmap}
+              mapData={map}
+              fileData={projectData.file_data}
+              projectName={projectData.project_name}
+              fileName={projectData.file_name}
+              viewMode={mode}
+              easyViewMode={false}
+              onViewModeChange={(nextMode) => handleViewModeChange(map.address, nextMode)}
+              onClose={() => closeIdeTab(tab.id)}
+              currentVersionId={currentVersionId}
+              initialChangedCells={mapModifications}
+              onModificationsChange={(changedCells) => handleMapModifications(map.address, changedCells)}
+              initialXAxisLabels={persistedAxes?.x}
+              initialYAxisLabels={persistedAxes?.y}
+              onAxisLabelsChange={(axes) => handleAxisLabelsChange(map.address, axes)}
+              onAxesFlipChange={handleAxesFlipChange}
+              theme={theme}
+              onSelectionChange={(info) => handleMapSelectionChange(map.address, info)}
+              onPlot3DDataChange={handlePlot3DDataChange}
+              onOpenProperties={() => handleOpenMapProperties(map)}
+              disableTableColors={settings.disableTableColors || !ideHeatmap}
+              disableGraphColors={settings.disableGraphColors}
+              allMaps={projectData.detectionResults.maps}
+              onApplyToSimilarMaps={(targetMaps, copyType) => handleApplyToSimilarMaps(map.address, targetMaps, copyType)}
+              displaySettings={(() => {
+                if (!mapSettings) return undefined;
+                const axisOverride = (saved: MapDisplaySettings["xAxis"], def: MapDisplaySettings["xAxis"]) => ({
+                  mirror: saved.mirror,
+                  factor: saved.factor !== def.factor ? saved.factor : undefined,
+                  offset: saved.offset !== def.offset ? saved.offset : undefined,
+                  divisor: saved.divisor !== def.divisor ? saved.divisor : undefined,
+                  precision: saved.precision !== def.precision ? saved.precision : undefined,
+                });
+                return {
+                  xAxis: axisOverride(mapSettings.xAxis, defaults.xAxis),
+                  yAxis: axisOverride(mapSettings.yAxis, defaults.yAxis),
+                  map: {
+                    factor: mapSettings.factor,
+                    offset: mapSettings.offset,
+                    divisor: mapSettings.divisor,
+                    precision: mapSettings.precision,
+                    invertDisplay: mapSettings.invertDisplay,
+                  },
+                };
+              })()}
+              onToggleInvertDisplay={handleToggleInvertDisplay}
+              incrementValue={(() => {
+                const parsed = Number(ideMapOpValue.replace(",", "."));
+                return Number.isNaN(parsed) ? 1 : parsed;
+              })()}
+              incrementIsPercent={ideMapOperation === "percent"}
+              incrementDisabled={ideMapOperation === "fill"}
+              modifyCommand={map.address === activeMapAddress ? modifyCommand : null}
+              isActive={isPrimaryPane && map.address === activeMapAddress}
+              onViewInHexdump={() => {
+                setHexdumpScrollToAddress(map.address);
+                openIdeTab({ id: "hexdump", kind: "hexdump", title: "Hexdump" });
+              }}
+              ecuType={projectData?.ecu_type}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
   return (
-    <div className="flex h-screen overflow-hidden relative" style={{ background: getBackgroundColor() }}>
+    <div
+      className="flex flex-col h-screen overflow-hidden relative"
+      style={{ background: ideColors.app, color: ideColors.text }}
+      onClick={() => {
+        if (projectMenuOpen) setProjectMenuOpen(false);
+        if (tabContextMenu) setTabContextMenu(null);
+      }}
+    >
+      <IdeTitleBar
+        projectName={projectData.project_name}
+        ecuType={projectData.ecu_type}
+        versions={versions.map((v) => ({ id: v.id, name: v.name }))}
+        currentVersionId={currentVersionId}
+        onVersionChange={(id) => handleSelectVersion(id)}
+        onCreateVersion={() => void handleCreateVersion()}
+        checksumStatus={checksumStatus}
+        checksumLabel={ideChecksumLabel}
+        onChecksumClick={() => handleRecalcChecksum()}
+        onRecalcChecksum={handleRecalcChecksum}
+        theme={theme}
+        menuOpen={projectMenuOpen}
+        onMenuToggle={() => setProjectMenuOpen((v) => !v)}
+        onRenameProject={() => {
+          setProjectMenuOpen(false);
+          setShowProjectInfoModal(true);
+        }}
+        onDeleteProject={() => {
+          setProjectMenuOpen(false);
+          handleCloseProject();
+        }}
+        onCloseProject={() => {
+          setProjectMenuOpen(false);
+          handleCloseProject();
+        }}
+        rightSlot={<WindowControls />}
+      />
+      <IdeActionBar
+        theme={theme}
+        onSave={() => void handleSave()}
+        onImport={() => void handleImport()}
+        onExport={() => void handleExport()}
+        onUndo={handleIdeUndo}
+        onRedo={handleIdeRedo}
+        canUndo={ideCanUndo}
+        canRedo={ideCanRedo}
+        onCommandPalette={() => setCommandPaletteOpen(true)}
+        onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+        sidebarCollapsed={sidebarCollapsed}
+        onOpenPower={() => {
+          void openPowerEstimate();
+          openIdeTab({ id: "power", kind: "power", title: t.dashboard.powerTitle || ideStrings.power });
+        }}
+        onOpenDtc={() => setIsDTCOpen(true)}
+        onOpenSolutions={mappackUnlocked ? openSolutions : undefined}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        busy={loadingAction as "save" | "import" | "export" | "rename" | "delete" | null}
+        hasUnsavedChanges={hasUnsavedChanges}
+        extraActions={
+          <button
+            type="button"
+            onClick={() => openIdeTab({ id: "diff", kind: "diff", title: ideStrings.diff })}
+            className="flex h-6 items-center gap-1 rounded-[3px] px-1.5 text-[11px] transition-colors"
+            style={{ color: ideColors.muted }}
+            title={ideStrings.diffTitle}
+          >
+            {ideStrings.diff}{ideDiffEntries.length > 0 ? ` (${ideDiffEntries.length})` : ""}
+          </button>
+        }
+      />
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
+      {/* Original workspace wrapper follows */}
       {wallpaperLayer}
       {/* Film grain for glass tactility (off on pure black) */}
       {editorWallpaper !== 'black' && (
@@ -7182,7 +7901,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       {/* Left Sidebar - Project Info & Maps Tree - FULL HEIGHT */}
       <div
         ref={sidebarRef}
-        className="flex flex-col h-screen relative overflow-hidden"
+        className="flex flex-col h-full relative overflow-hidden"
         style={{
           width: `${effectiveSidebarWidth}px`,
           minWidth: sidebarCollapsed ? `${SIDEBAR_COLLAPSED_WIDTH}px` : '338px',
@@ -7211,41 +7930,41 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             >
               <PanelLeftOpen className="w-5 h-5" />
             </button>
-            <div className="flex flex-col items-center gap-2 mt-2">
+            <div className="flex flex-col items-center gap-1.5 mt-2">
               <button
                 type="button"
                 onClick={openSolutions}
                 disabled={!mappackUnlocked}
                 title={t.sidebar.solutions}
-                className={`relative overflow-hidden rounded-lg backdrop-blur-md border w-9 h-9 flex items-center justify-center transition-all duration-300 ${!mappackUnlocked ? 'opacity-40 cursor-not-allowed' : 'hover:scale-105 hover:shadow-xl'} ${theme === 'light' ? 'bg-gradient-to-l from-red-600 via-red-500 to-orange-500 border-black/10 hover:shadow-red-600/35' : 'bg-gradient-to-l from-red-600/90 via-red-500/90 to-orange-500/90 border-white/15 hover:shadow-red-500/35'}`}
+                className={`rounded-md border w-9 h-9 flex items-center justify-center transition-colors ${!mappackUnlocked ? 'opacity-40 cursor-not-allowed' : ''} ${theme === 'light' ? 'bg-white border-black/[0.10] text-[#374151] hover:bg-black/[0.04] hover:text-[#111827]' : 'bg-white/[0.04] border-white/[0.09] text-[#cbd0da] hover:bg-white/[0.09] hover:text-white'}`}
               >
-                <PiHeadCircuit className="w-4 h-4" style={{ color: '#ffffff' }} />
+                <PiHeadCircuit className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={openDtcCodes}
                 disabled={!mappackUnlocked}
                 title={t.sidebar.dtcCodes}
-                className={`relative overflow-hidden rounded-lg backdrop-blur-md border w-9 h-9 flex items-center justify-center transition-all duration-300 ${!mappackUnlocked ? 'opacity-40 cursor-not-allowed' : 'hover:scale-105 hover:shadow-xl'} ${theme === 'light' ? 'bg-gradient-to-l from-amber-500 via-yellow-500 to-amber-400 border-black/10 hover:shadow-amber-600/35' : 'bg-gradient-to-l from-amber-500/90 via-yellow-500/90 to-amber-400/90 border-white/15 hover:shadow-amber-500/35'}`}
+                className={`rounded-md border w-9 h-9 flex items-center justify-center transition-colors ${!mappackUnlocked ? 'opacity-40 cursor-not-allowed' : ''} ${theme === 'light' ? 'bg-white border-black/[0.10] text-[#374151] hover:bg-black/[0.04] hover:text-[#111827]' : 'bg-white/[0.04] border-white/[0.09] text-[#cbd0da] hover:bg-white/[0.09] hover:text-white'}`}
               >
-                <AlertTriangle className="w-4 h-4" style={{ color: '#ffffff' }} />
+                <AlertTriangle className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => void openPowerEstimate()}
                 title={t.sidebar.powerEstimate}
-                className={`relative overflow-hidden rounded-lg backdrop-blur-md border w-9 h-9 flex items-center justify-center transition-all duration-300 hover:scale-105 hover:shadow-xl ${theme === 'light' ? 'bg-gradient-to-l from-blue-600 via-blue-500 to-sky-500 border-black/10 hover:shadow-blue-600/35' : 'bg-gradient-to-l from-blue-600/90 via-blue-500/90 to-sky-500/90 border-white/15 hover:shadow-blue-500/35'}`}
+                className={`rounded-md border w-9 h-9 flex items-center justify-center transition-colors ${theme === 'light' ? 'bg-white border-black/[0.10] text-[#374151] hover:bg-black/[0.04] hover:text-[#111827]' : 'bg-white/[0.04] border-white/[0.09] text-[#cbd0da] hover:bg-white/[0.09] hover:text-white'}`}
               >
-                <Gauge className="w-4 h-4" style={{ color: '#ffffff' }} />
+                <Gauge className="w-4 h-4" />
               </button>
               <div className="relative" ref={toolsMenuCollapsedRef}>
                 <button
                   type="button"
                   onClick={() => setToolsMenuOpen((v) => !v)}
                   title={t.sidebar.tools}
-                  className={`relative overflow-hidden rounded-lg backdrop-blur-md border w-9 h-9 flex items-center justify-center transition-all duration-300 hover:scale-105 hover:shadow-xl ${theme === 'light' ? 'bg-gradient-to-l from-violet-600 via-purple-500 to-fuchsia-500 border-black/10 hover:shadow-violet-600/35' : 'bg-gradient-to-l from-violet-600/90 via-purple-500/90 to-fuchsia-500/90 border-white/15 hover:shadow-violet-500/35'}`}
+                  className={`rounded-md border w-9 h-9 flex items-center justify-center transition-colors ${theme === 'light' ? 'bg-white border-black/[0.10] text-[#374151] hover:bg-black/[0.04] hover:text-[#111827]' : 'bg-white/[0.04] border-white/[0.09] text-[#cbd0da] hover:bg-white/[0.09] hover:text-white'}`}
                 >
-                  <Wrench className="w-4 h-4" style={{ color: '#ffffff' }} />
+                  <Wrench className="w-4 h-4" />
                 </button>
                 {toolsMenuOpen && renderToolsMenu('side')}
               </div>
@@ -7262,333 +7981,6 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             transition: 'opacity 160ms ease',
           }}
         >
-        {/* Logo & Project Info — zone de déplacement de la fenêtre, comme la
-            barre d'outils : cliquer-glisser ici déplace l'application
-            (les champs interactifs plus bas gardent leurs propres clics). */}
-        <div data-tauri-drag-region className="p-4 flex-shrink-0 relative" style={{ borderBottom: `1px solid ${getBorderColor()}` }}>
-          {/* Bouton de repli du panneau, dans le coin du carré du haut */}
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed(true)}
-            title={t.sidebar.collapse}
-            className={`absolute top-2 right-2 p-1.5 rounded-md transition-colors ${theme === 'light' ? 'text-black hover:bg-black/10' : 'text-white hover:bg-white/10'}`}
-          >
-            <PanelLeftClose className="w-4 h-4" />
-          </button>
-          {/* Logo centré dans l'en-tête du panneau, sur toutes les
-              plateformes : même interface partout (demande du 09/09). Sur
-              macOS cela le garde aussi à droite des feux de la fenêtre, à
-              tous les zooms. */}
-          <div data-tauri-drag-region className="mb-4 flex items-center justify-center">
-            <div data-tauri-drag-region className="relative inline-block">
-              <div data-tauri-drag-region className="text-xl font-bold">
-                <span className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 bg-clip-text text-transparent">Zed</span><span style={{ color: getTextColor() }}>Suite</span>
-              </div>
-            </div>
-          </div>
-
-          <div data-tauri-drag-region className="space-y-2 text-sm">
-            <div>
-              <div className="text-xs" style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.5)' }}>{t.sidebar.project}</div>
-              {/* Même rangée que la liste des versions (flex-1 + bouton p-1) :
-                  les « … » du nom s'arrêtent au bord droit de la liste, et le
-                  bouton des infos du projet est en face du nom */}
-              <div className="flex items-center gap-3">
-                <div className="relative flex-1 min-w-0" onMouseEnter={() => showTooltip('project')} onMouseLeave={hideTooltip}>
-                  <div className="font-medium truncate" style={{ color: getTextColor() }}>
-                    {projectData.project_name}
-                  </div>
-                  {tooltipVisible === 'project' && (
-                    <div className="pointer-events-none absolute left-0 top-full mt-1 z-[9999] rounded px-2 py-1 text-xs font-normal shadow-lg whitespace-nowrap"
-                      style={{ backgroundColor: theme === 'light' ? '#1e1e1e' : '#e5e5e5', color: theme === 'light' ? '#fff' : '#000' }}>
-                      {projectData.project_name}
-                    </div>
-                  )}
-                </div>
-                <button
-                  onClick={() => setShowProjectInfoModal(true)}
-                  className={`p-1 rounded ${getButtonHoverClass()} transition-colors flex-shrink-0`}
-                  title={t.sidebar.projectInfo}
-                  style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)' }}
-                >
-                  <MoreVertical className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <div className="text-xs" style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.5)' }}>{t.sidebar.ecuType}</div>
-              <div className="truncate" style={{ color: getTextColor() }}>
-                {formatEcuWithManufacturer(projectData.ecu_type) || t.sidebar.unknown}
-              </div>
-            </div>
-
-            <div className="relative" onMouseEnter={() => showTooltip('version')} onMouseLeave={hideTooltip}>
-              <div className="text-xs mb-1" style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.5)' }}>{t.sidebar.version}</div>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setShowVersionDropdown(!showVersionDropdown)}
-                  className={`flex-1 flex items-center gap-2 px-2 py-1 rounded-lg overflow-hidden ${getButtonHoverClass()} transition-colors`}
-                  style={{ backgroundColor: getGlassSurface(), border: `1px solid ${getBorderColor()}` }}
-                >
-                    <span className="text-sm truncate" style={{ color: getTextColor() }}>
-                      {loadingVersions ? t.sidebar.loading : currentVersionName}
-                    </span>
-                  <ChevronDownIcon className="w-3 h-3 flex-shrink-0 ml-auto" style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)' }} />
-                </button>
-                <button
-                  onClick={() => setIsCompareOpen(true)}
-                  className={`p-1 rounded ${getButtonHoverClass()} transition-colors flex-shrink-0`}
-                  title={t.toolbar.compare}
-                  style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)' }}
-                >
-                  <ArrowLeftRight className="w-4 h-4" />
-                </button>
-              </div>
-              
-              {showVersionDropdown && (
-                <div
-                  className="absolute top-full left-0 right-0 mt-1 border rounded-lg shadow-lg z-50 overflow-hidden"
-                  style={{
-                    backgroundColor: theme === 'light' ? 'rgba(255,255,255,0.92)' : theme === 'oled' ? 'rgba(16,16,19,0.96)' : 'rgba(24,27,37,0.92)',
-                    backdropFilter: 'blur(14px)',
-                    WebkitBackdropFilter: 'blur(14px)',
-                    borderColor: getBorderColor()
-                  }}
-                >
-                    <div className="max-h-48 overflow-y-auto">
-                      {versions.map((version) => (
-                        <button
-                          key={version.id}
-                          onClick={() => handleSelectVersion(version.id)}
-                          className={`w-full px-2 py-1.5 text-left text-sm ${getButtonHoverClass()} transition-colors flex items-center gap-2`}
-                          style={{
-                            color: getTextColor(),
-                            backgroundColor: version.id === currentVersionId
-                              ? (theme === 'light' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)')
-                              : undefined
-                          }}
-                        >
-                          <span>{version.name}</span>
-                          {version.isCurrent && (
-                            <span
-                              className="text-[10px] px-1 rounded"
-                              style={{
-                                color: getTextColor(),
-                                backgroundColor: theme === 'light' ? 'rgba(0, 0, 0, 0.15)' : 'rgba(255, 255, 255, 0.15)'
-                              }}
-                            >
-                              {t.sidebar.current}
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                    <div
-                      className="border-t"
-                      style={{ borderColor: theme === 'light' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)' }}
-                    >
-                      <button
-                        onClick={() => {
-                          setShowVersionDropdown(false);
-                          handleCreateVersion();
-                        }}
-                        className={`w-full px-2 py-1.5 text-left text-sm ${getButtonHoverClass()} transition-colors`}
-                        style={{ color: getTextColor() }}
-                      >
-                        {t.sidebar.newVersion}
-                      </button>
-                    </div>
-                </div>
-              )}
-              {tooltipVisible === 'version' && (
-                <div className="pointer-events-none absolute left-0 top-full mt-1 z-[9999] rounded px-2 py-1 text-xs font-normal shadow-lg whitespace-nowrap"
-                  style={{ backgroundColor: theme === 'light' ? '#1e1e1e' : '#e5e5e5', color: theme === 'light' ? '#fff' : '#000' }}>
-                  {loadingVersions ? t.sidebar.loading : currentVersionName}
-                </div>
-              )}
-            </div>
-
-            {/* État du checksum — surveillé en continu, recalcul manuel à droite */}
-            <div className="flex items-center justify-between mt-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-xs truncate" style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.55)' }}>
-                  {checksumStatus === 'ok' ? t.checksum.statusOk
-                    : checksumStatus === 'bad' ? t.checksum.statusInvalid
-                    : checksumStatus === 'checking' ? t.checksum.statusChecking
-                    : t.checksum.statusUnsupported}
-                </span>
-                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                  checksumStatus === 'ok' ? 'bg-emerald-500'
-                    : checksumStatus === 'bad' ? 'bg-red-500'
-                    : checksumStatus === 'checking' ? 'bg-slate-400 animate-pulse'
-                    : 'bg-slate-500'
-                }`} />
-              </div>
-              {isChecksumSupported(projectData?.ecu_type) && (
-                <button
-                  onClick={handleRecalcChecksum}
-                  disabled={loadingAction !== null}
-                  className={`p-1 rounded flex-shrink-0 ${getButtonHoverClass()} transition-colors disabled:opacity-40`}
-                  title={t.checksum.recalc}
-                  style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)' }}
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons - 5 BUTTONS ON ONE LINE WITH ICON + TEXT */}
-        <div className="px-1 py-2 flex-shrink-0" style={{ borderBottom: `1px solid ${getBorderColor()}` }}>
-          <div className="flex gap-0.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`flex-1 h-10 flex flex-col items-center justify-center gap-0.5 p-0 ${getButtonHoverClass()}`}
-              onClick={handleSave}
-              disabled={loadingAction !== null || !hasUnsavedChanges}
-              style={{ color: getTextColor() }}
-            >
-              <Save className="w-3 h-3" />
-              <span className="text-[8px] leading-tight">{t.sidebar.save}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`flex-1 h-10 flex flex-col items-center justify-center gap-0.5 p-0 ${getButtonHoverClass()}`}
-              onClick={handleImport}
-              disabled={loadingAction !== null}
-              style={{ color: getTextColor() }}
-            >
-              <Upload className="w-3 h-3" />
-              <span className="text-[8px] leading-tight">{t.sidebar.import}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`flex-1 h-10 flex flex-col items-center justify-center gap-0.5 p-0 ${getButtonHoverClass()}`}
-              onClick={handleExport}
-              disabled={loadingAction !== null}
-              style={{ color: getTextColor() }}
-            >
-              <Download className="w-3 h-3" />
-              <span className="text-[8px] leading-tight">{t.sidebar.export}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`flex-1 h-10 flex flex-col items-center justify-center gap-0.5 p-0 ${getButtonHoverClass()}`}
-              onClick={handleRenameVersion}
-              disabled={loadingAction !== null || isOriVersion}
-              style={{ color: getTextColor() }}
-            >
-              <Edit className="w-3 h-3" />
-              <span className="text-[8px] leading-tight">{t.sidebar.rename}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              // Thème clair : rouge plus foncé, sinon le bouton grisé (opacity-50
-              // du disabled) devenait quasi invisible sur fond clair
-              className={`flex-1 h-10 flex flex-col items-center justify-center gap-0.5 p-0 hover:bg-red-500/20 ${
-                theme === 'light' ? 'text-red-700 hover:text-black' : 'text-red-400'
-              }`}
-              onClick={handleDelete}
-              // La version Ori ne peut pas être supprimée : bouton grisé,
-              // comme SAVE/RENAME (le disabled de <Button> applique opacity-50)
-              disabled={loadingAction !== null || isOriVersion}
-            >
-              <Trash2 className="w-3 h-3" />
-              <span className="text-[8px] leading-tight">{t.sidebar.delete}</span>
-            </Button>
-          </div>
-        </div>
-
-        {/* Boutons Solutions / DTC codes - POSITION FIXE */}
-        <div className="p-2 flex-shrink-0" style={{ borderBottom: `1px solid ${getBorderColor()}` }}>
-          <div className="grid grid-cols-2 gap-2">
-            {/* Bouton Solutions — toujours présent : sur un calculateur sans
-                solution (EDC16…), la fenêtre affiche « aucune solution
-                disponible » plutôt que de masquer le bouton */}
-            <button
-              onClick={openSolutions}
-              disabled={!mappackUnlocked}
-              className={`relative overflow-hidden rounded-xl backdrop-blur-md border px-4 py-2 flex items-center justify-center gap-2.5 transition-all duration-500 group ${
-                !mappackUnlocked
-                  ? 'opacity-40 cursor-not-allowed'
-                  : 'hover:scale-105 hover:shadow-2xl'
-              } ${
-                theme === 'light'
-                  ? 'bg-gradient-to-l from-red-600 via-red-500 to-orange-500 border-black/10 hover:shadow-red-600/35'
-                  : 'bg-gradient-to-l from-red-600/90 via-red-500/90 to-orange-500/90 border-white/15 hover:shadow-red-500/35'
-              }`}
-            >
-              {mappackUnlocked && <div className="absolute inset-0 bg-gradient-to-l from-transparent via-white/20 to-transparent translate-x-full group-hover:-translate-x-full transition-transform duration-1000" />}
-              {/* Même icône que la version web */}
-              <PiHeadCircuit className="w-5 h-5 transition-colors duration-300" style={{ color: '#ffffff' }} />
-              <span className="font-medium text-sm" style={{ color: '#ffffff' }}>{t.sidebar.solutions}</span>
-            </button>
-
-            {/* Bouton DTC codes - Dégradé ambre */}
-            <button
-              onClick={openDtcCodes}
-              disabled={!mappackUnlocked}
-              className={`relative overflow-hidden rounded-xl backdrop-blur-md border px-4 py-2 flex items-center justify-center gap-2.5 transition-all duration-500 group ${
-                !mappackUnlocked
-                  ? 'opacity-40 cursor-not-allowed'
-                  : 'hover:scale-105 hover:shadow-2xl'
-              } ${
-                theme === 'light'
-                  ? 'bg-gradient-to-l from-amber-500 via-yellow-500 to-amber-400 border-black/10 hover:shadow-amber-600/35'
-                  : 'bg-gradient-to-l from-amber-500/90 via-yellow-500/90 to-amber-400/90 border-white/15 hover:shadow-amber-500/35'
-              }`}
-            >
-              {/* Effet brillant inversé */}
-              {mappackUnlocked && <div className="absolute inset-0 bg-gradient-to-l from-transparent via-white/20 to-transparent translate-x-full group-hover:-translate-x-full transition-transform duration-1000" />}
-
-              {/* Icône triangle — blanche sur le dégradé plein, comme l'icône du menu DTC */}
-              <AlertTriangle className="w-5 h-5 transition-colors duration-300" style={{ color: '#ffffff' }} />
-              <span className="font-medium text-sm" style={{ color: '#ffffff' }}>{t.sidebar.dtcCodes}</span>
-            </button>
-
-            {/* Estimation de puissance — dégradé bleu ; lecture seule, donc
-                pas soumis au déverrouillage du mappack */}
-            <button
-              onClick={() => void openPowerEstimate()}
-              className={`relative overflow-hidden rounded-xl backdrop-blur-md border px-4 py-2 flex items-center justify-center gap-2.5 transition-all duration-500 group hover:scale-105 hover:shadow-2xl ${
-                theme === 'light'
-                  ? 'bg-gradient-to-l from-blue-600 via-blue-500 to-sky-500 border-black/10 hover:shadow-blue-600/35'
-                  : 'bg-gradient-to-l from-blue-600/90 via-blue-500/90 to-sky-500/90 border-white/15 hover:shadow-blue-500/35'
-              }`}
-            >
-              <div className="absolute inset-0 bg-gradient-to-l from-transparent via-white/20 to-transparent translate-x-full group-hover:-translate-x-full transition-transform duration-1000" />
-              <Gauge className="w-5 h-5 transition-colors duration-300" style={{ color: '#ffffff' }} />
-              <span className="font-medium text-sm whitespace-nowrap" style={{ color: '#ffffff' }}>{t.sidebar.powerEstimate}</span>
-            </button>
-
-            {/* Outils — dégradé violet, à la place de Comparer (passé en face
-                de la liste des versions le 28/09) : petit menu des outils du
-                projet */}
-            <div className="relative" ref={toolsMenuRef}>
-              <button
-                onClick={() => setToolsMenuOpen((v) => !v)}
-                className={`relative overflow-hidden rounded-xl backdrop-blur-md border px-4 py-2 w-full flex items-center justify-center gap-2.5 transition-all duration-500 group hover:scale-105 hover:shadow-2xl ${
-                  theme === 'light'
-                    ? 'bg-gradient-to-l from-violet-600 via-purple-500 to-fuchsia-500 border-black/10 hover:shadow-violet-600/35'
-                    : 'bg-gradient-to-l from-violet-600/90 via-purple-500/90 to-fuchsia-500/90 border-white/15 hover:shadow-violet-500/35'
-                }`}
-              >
-                <div className="absolute inset-0 bg-gradient-to-l from-transparent via-white/20 to-transparent translate-x-full group-hover:-translate-x-full transition-transform duration-1000" />
-                <Wrench className="w-5 h-5 transition-colors duration-300" style={{ color: '#ffffff' }} />
-                <span className="font-medium text-sm whitespace-nowrap" style={{ color: '#ffffff' }}>{t.sidebar.tools}</span>
-              </button>
-              {toolsMenuOpen && renderToolsMenu('below')}
-            </div>
-          </div>
-        </div>
-
         {/* Maps Tree - SCROLLABLE */}
         <div className={`flex-1 min-h-0 overflow-y-auto p-2 maps-sidebar-scroll ${theme === 'light' ? 'light-theme' : ''}`}>
           <div className="space-y-1">
@@ -7597,6 +7989,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
               <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: theme === 'light' ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.45)' }} />
               <input
                 type="text"
+                ref={sidebarSearchInputRef}
                 value={mapSearch}
                 onChange={(e) => setMapSearch(e.target.value)}
                 placeholder={t.sidebar.searchMaps}
@@ -7604,7 +7997,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                 className={`w-full pl-7 pr-7 py-1.5 text-xs rounded-md border focus:outline-none focus:ring-0 ${
                   theme === 'light'
                     ? 'bg-black/[0.04] border-black/10 text-slate-900 placeholder:text-slate-400'
-                    : 'bg-white/[0.04] border-white/10 text-white placeholder:text-slate-500'
+                    : 'bg-white/[0.04] border-white/10 text-white placeholder:text-[#6b7280]'
                 }`}
               />
               {mapSearch && (
@@ -7618,10 +8011,37 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
               )}
             </div>
 
-            {/* Hexdump — rouvre la fenêtre hexdump quand elle a été fermée */}
+            {/* Filter chips: All / Changed / Favorites / Open */}
+            <div className="flex flex-wrap items-center gap-1 pb-1">
+              {([
+                { id: "all", label: ideStrings.filterAll },
+                { id: "changed", label: ideStrings.filterChanged },
+                { id: "favorites", label: ideStrings.filterFavorites },
+                { id: "open", label: ideStrings.filterOpen },
+              ] as const).map((chip) => {
+                const active = mapTreeFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setMapTreeFilter(chip.id)}
+                    className="h-5 rounded-[3px] border px-1.5 text-[10px] font-medium transition-colors"
+                    style={{
+                      borderColor: active ? ideColors.accent : ideColors.border,
+                      background: active ? ideColors.accentSoft : "transparent",
+                      color: active ? ideColors.accent : ideColors.muted,
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+            {/* Hexdump tab shortcut */}
             <div>
               <button
                 onClick={() => {
+                  openIdeTab({ id: "hexdump", kind: "hexdump", title: "Hexdump" });
                   handleExpandHexdump();
                   bringHexdumpToFront();
                 }}
@@ -7630,14 +8050,14 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
               >
                 {/* Point d'état lié au checksum — même couleur que la ligne Checksum */}
                 <span className="w-4 h-4 flex-shrink-0 flex items-center justify-center">
-                  <span className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                    checksumStatus === 'ok' ? 'bg-emerald-500'
-                      : checksumStatus === 'bad' ? 'bg-red-500'
-                      : checksumStatus === 'checking' ? 'bg-slate-400 animate-pulse'
-                      : 'bg-slate-500'
+                  <span className={`w-1.5 h-1.5 rounded-[1px] transition-colors ${
+                    checksumStatus === 'ok' ? (theme === 'light' ? 'bg-[#374151]' : 'bg-[#d7dce3]')
+                      : checksumStatus === 'bad' ? 'bg-[#e03e2d]'
+                      : checksumStatus === 'checking' ? (theme === 'light' ? 'bg-[#9ca3af] animate-pulse' : 'bg-[#6b7280] animate-pulse')
+                      : (theme === 'light' ? 'bg-[#d1d5db]' : 'bg-[#374151]')
                   }`} />
                 </span>
-                <Cpu className={`w-4 h-4 flex-shrink-0 transition-colors ${hexdumpCollapsed ? 'text-slate-500' : 'text-yellow-500'}`} />
+                <Cpu className={`w-4 h-4 flex-shrink-0 transition-colors ${hexdumpCollapsed ? (theme === 'light' ? 'text-[#9ca3af]' : 'text-[#6b7280]') : (theme === 'light' ? 'text-[#111827]' : 'text-[#f1f3f5]')}`} />
                 <span className="text-sm" style={{ color: theme === 'light' ? '#000000' : 'rgba(255, 255, 255, 0.7)' }}>Hexdump</span>
               </button>
             </div>
@@ -7687,7 +8107,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                   }`}
                 >
                   <span className="w-4 h-4 flex-shrink-0" />
-                  <FileUp className="w-4 h-4 flex-shrink-0 text-sky-500" />
+                  <FileUp className="w-4 h-4 flex-shrink-0" style={{ color: theme === 'light' ? '#4b5563' : '#98a0ae' }} />
                   <span
                     className="text-sm truncate"
                     style={{ color: theme === 'light' ? '#000000' : 'rgba(255, 255, 255, 0.7)' }}
@@ -7713,36 +8133,21 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       </div>
 
       {/* Main Content Area - STARTS AFTER SIDEBAR (z-1: above the ambient halos) */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0 relative z-[1]">
-        {/* Top Toolbar - Fixed width, no overflow */}
-        <div className="flex-shrink-0 w-full min-w-0 overflow-hidden">
-          <EditorToolbar
-            projectName={projectData.project_name}
-            hexdumpSize={hexdumpSize}
-            hexdumpFormat={hexdumpFormat}
-            easyViewMode={easyViewMode}
-            previewOpen={showPreviewWindow}
-            onHexdumpSizeChange={setHexdumpSize}
-            hexdumpByteOrder={hexdumpByteOrder}
-            onHexdumpByteOrderChange={setHexdumpByteOrder}
-            onHexdumpFormatChange={setHexdumpFormat}
-            onEasyViewModeChange={setEasyViewMode}
-            onPreviewClick={handlePreviewToggle}
-            onSettingsClick={() => setIsSettingsOpen(true)}
-            zoomPercent={Math.round(effectiveZoom * 100)}
-            onZoomIn={() => changeEditorZoom(5)}
-            onZoomOut={() => changeEditorZoom(-5)}
-            onZoomSet={setEditorZoomValue}
-            onCloseProject={handleCloseProject}
-            hasActiveMap={activeMapAddress !== null}
-            onModifyApply={handleModifyApply}
-            modifyValue={modifyValue}
-            onModifyValueChange={setModifyValue}
-            modifyOperation={modifyOperation}
-            onModifyOperationChange={setModifyOperation}
-          />
-        </div>
-
+      <div className="flex-1 flex flex-col h-full overflow-hidden min-w-0 relative z-[1]">
+        <IdeTabBar
+          theme={theme}
+          tabs={ideTabs}
+          activeId={activeTabId}
+          onActivate={activateIdeTab}
+          onClose={closeIdeTab}
+          onContextMenu={(tab, x, y) => setTabContextMenu({ tab, x, y })}
+          onPin={pinIdeTab}
+          onOpenPalette={() => setCommandPaletteOpen(true)}
+          previewOpen={idePreviewOpen}
+          onTogglePreview={() => setIdePreviewOpen((v) => !v)}
+          splitId={splitTabId}
+          onToggleSplit={toggleIdeSplit}
+        />
         {/* Workspace en fenêtres (style WinOLS) */}
         <div className="flex-1 flex overflow-auto min-h-0 min-w-0" style={{
           marginTop: '-1px', zIndex: 5, borderTop: `1px solid ${getBorderColor()}`,
@@ -7753,7 +8158,9 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
           // pas se superposer aux autres fonds (traits animés, blanc, noir).
           backgroundColor: getWorkspaceBg(),
           backgroundImage: editorWallpaper === 'editor'
-            ? 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)'
+            ? (theme === 'light'
+              ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='1' cy='1' r='1' fill='%230f172a' fill-opacity='0.10'/%3E%3C/svg%3E\")"
+              : "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E\")")
             : undefined,
           backgroundSize: editorWallpaper === 'editor' ? '26px 26px' : undefined
         }}>
@@ -7770,25 +8177,25 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             {showSearchModal && (() => {
               const L = theme === 'light';
               return (
-              <div
+                            <div
                 ref={searchModalRef}
-                className="absolute z-[9999] rounded-lg shadow-2xl select-none"
+                className="absolute z-[9999] rounded-lg select-none border overflow-hidden"
                 style={{
                   top: searchModalPosition ? searchModalPosition.y : '50%',
                   left: searchModalPosition ? searchModalPosition.x : '50%',
                   transform: searchModalPosition ? 'none' : 'translate(-50%, -50%)',
-                  background: L ? 'rgba(255, 255, 255, 0.94)' : 'rgba(0, 0, 0, 0.92)',
-                  border: L ? '1px solid rgba(0, 0, 0, 0.15)' : '1px solid rgba(128, 128, 128, 0.5)',
+                  background: L ? 'rgba(255, 255, 255, 0.97)' : theme === 'oled' ? 'rgba(15, 15, 18, 0.97)' : 'rgba(20, 22, 27, 0.97)',
+                  borderColor: L ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)',
+                  boxShadow: L ? '0 12px 32px rgba(15, 23, 42, 0.14)' : '0 12px 32px rgba(0, 0, 0, 0.5)',
                   minWidth: '340px',
                 }}
               >
                 {/* Header - Draggable */}
                 <div
-                  className="px-4 py-3 flex items-center justify-between cursor-move"
-                  style={{ borderBottom: L ? '1px solid rgba(0, 0, 0, 0.12)' : '1px solid rgba(128, 128, 128, 0.3)' }}
+                  className={`px-4 py-3 flex items-center justify-between cursor-move border-b ${L ? 'border-black/[0.08]' : 'border-white/[0.08]'}`}
                   onMouseDown={handleSearchModalDragStart}
                 >
-                  <span className={`text-[14px] font-semibold ${L ? 'text-black' : 'text-white'}`}>{t.search.title}</span>
+                  <span className={`text-xs font-semibold uppercase tracking-wider ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>{t.search.title}</span>
                   <button
                     onClick={() => {
                       setShowSearchModal(false);
@@ -7798,7 +8205,8 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                       setHexdumpScrollToAddress(null);
                     }}
                     onMouseDown={(e) => e.stopPropagation()}
-                    className={`p-1 rounded transition-colors ${L ? 'hover:bg-black/10 text-gray-500 hover:text-black' : 'hover:bg-white/10 text-gray-400 hover:text-white'}`}
+                    aria-label="Close"
+                    className={`p-1 rounded-md transition-colors ${L ? 'hover:bg-black/[0.05] text-[#6b7280] hover:text-[#111827]' : 'hover:bg-white/[0.06] text-[#98a0ae] hover:text-[#f1f3f5]'}`}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -7806,16 +8214,23 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
 
                 <div className="p-4 flex flex-col gap-4">
                   {/* Current format indicator */}
-                  <div className={`flex items-center justify-center gap-2 text-[11px] ${L ? 'text-gray-500' : 'text-gray-400'}`}>
-                    <span className={`px-2 py-1 rounded font-medium ${L ? 'bg-blue-600/15 text-blue-700' : 'bg-blue-600/30 text-blue-300'}`}>
-                      {hexdumpSize === '8b' ? '8b' : '16b'}
-                    </span>
-                    <span className={`px-2 py-1 rounded font-medium ${L ? 'bg-amber-500/20 text-amber-700' : 'bg-amber-500/30 text-amber-300'}`}>
-                      {hexdumpByteOrder === 'hilo' ? 'HiLo' : 'LoHi'}
-                    </span>
-                    <span className={`px-2 py-1 rounded font-medium ${L ? 'bg-red-600/15 text-red-700' : 'bg-red-600/30 text-red-300'}`}>
-                      {hexdumpFormat === 'hex' ? 'Hex' : 'Dec'}
-                    </span>
+                  <div className={`flex items-center justify-center gap-1.5 text-[11px]`}>
+                    {[
+                      hexdumpSize === '8b' ? '8b' : '16b',
+                      hexdumpByteOrder === 'hilo' ? 'HiLo' : 'LoHi',
+                      hexdumpFormat === 'hex' ? 'Hex' : 'Dec',
+                    ].map((label) => (
+                      <span
+                        key={label}
+                        className={`px-2 py-0.5 rounded border font-medium tabular-nums ${
+                          L
+                            ? 'bg-black/[0.03] text-[#4b5563] border-black/[0.09]'
+                            : 'bg-white/[0.04] text-[#98a0ae] border-white/[0.09]'
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    ))}
                   </div>
 
                   {/* Value input */}
@@ -7840,7 +8255,11 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                           setHexdumpScrollToAddress(null);
                         }
                       }}
-                      className={`flex-1 h-9 px-3 rounded text-[12px] focus:outline-none ${L ? 'text-black bg-black/5 border border-black/15 placeholder:text-gray-400' : 'text-white bg-white/10 border border-white/20'}`}
+                      className={`flex-1 h-9 px-3 rounded-md text-xs outline-none font-mono focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 ${
+                        L
+                          ? 'text-[#111827] bg-white border border-black/[0.14] placeholder:text-[#6b7280]'
+                          : 'text-[#f1f3f5] bg-white/[0.03] border border-white/[0.10] placeholder:text-[#98a0ae]'
+                      }`}
                       placeholder={`${t.search.value} (${hexdumpFormat === 'hex' ? 'Hex' : 'Dec'})`}
                       spellCheck={false}
                     />
@@ -7849,23 +8268,31 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                   {/* Address range */}
                   <div className="flex gap-3">
                     <div className="flex-1">
-                      <label className={`block text-[11px] mb-1 ${L ? 'text-gray-600' : 'text-gray-400'}`}>{t.search.fromAddress}</label>
+                      <label className={`block text-[11px] font-medium mb-1 ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>{t.search.fromAddress}</label>
                       <input
                         type="text"
                         value={searchConfig.fromAddress}
                         onChange={(e) => setSearchConfig(prev => ({ ...prev, fromAddress: e.target.value.toUpperCase() }))}
-                        className={`w-full h-8 px-2 rounded text-[12px] focus:outline-none font-mono ${L ? 'text-black bg-black/5 border border-black/15 placeholder:text-gray-400' : 'text-white bg-white/10 border border-white/20'}`}
+                        className={`w-full h-8 px-2 rounded-md text-xs outline-none font-mono focus:border-[#e03e2d] ${
+                          L
+                            ? 'text-[#111827] bg-white border border-black/[0.14] placeholder:text-[#6b7280]'
+                            : 'text-[#f1f3f5] bg-white/[0.03] border border-white/[0.10] placeholder:text-[#98a0ae]'
+                        }`}
                         placeholder="00000"
                         spellCheck={false}
                       />
                     </div>
                     <div className="flex-1">
-                      <label className={`block text-[11px] mb-1 ${L ? 'text-gray-600' : 'text-gray-400'}`}>{t.search.toAddress}</label>
+                      <label className={`block text-[11px] font-medium mb-1 ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>{t.search.toAddress}</label>
                       <input
                         type="text"
                         value={searchConfig.toAddress}
                         onChange={(e) => setSearchConfig(prev => ({ ...prev, toAddress: e.target.value.toUpperCase() }))}
-                        className={`w-full h-8 px-2 rounded text-[12px] focus:outline-none font-mono ${L ? 'text-black bg-black/5 border border-black/15 placeholder:text-gray-400' : 'text-white bg-white/10 border border-white/20'}`}
+                        className={`w-full h-8 px-2 rounded-md text-xs outline-none font-mono focus:border-[#e03e2d] ${
+                          L
+                            ? 'text-[#111827] bg-white border border-black/[0.14] placeholder:text-[#6b7280]'
+                            : 'text-[#f1f3f5] bg-white/[0.03] border border-white/[0.10] placeholder:text-[#98a0ae]'
+                        }`}
                         placeholder="FFFFF"
                         spellCheck={false}
                       />
@@ -7874,21 +8301,21 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
 
                   {/* Results info */}
                   {searchResults.length > 0 && (
-                    <div className={`text-[11px] text-center ${L ? 'text-gray-600' : 'text-gray-400'}`}>
+                    <div className={`text-[11px] text-center tabular-nums ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>
                       {currentSearchIndex + 1} / {searchResults.length} {t.search.resultsFound}
-                      <span className="ml-2 font-mono text-gray-500">
+                      <span className="ml-2 font-mono">
                         @ 0x{searchResults[currentSearchIndex]?.toString(16).toUpperCase().padStart(5, '0')}
                       </span>
                     </div>
                   )}
                   {searchResults.length === 0 && hasSearched && (
-                    <div className={`text-[11px] text-center ${L ? 'text-red-600' : 'text-red-400'}`}>
+                    <div className={`text-[11px] text-center ${L ? 'text-[#b82c1e]' : 'text-[#f06a5a]'}`}>
                       {t.search.noResults}
                     </div>
                   )}
 
                   {/* Buttons */}
-                  <div className="flex gap-2 mt-1">
+                  <div className="flex gap-1.5 mt-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -7898,7 +8325,9 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                         setHasSearched(false);
                         setHexdumpScrollToAddress(null);
                       }}
-                      className={`px-4 py-2 rounded text-[12px] font-medium transition-colors border ${L ? 'text-gray-700 hover:bg-black/5 border-black/15' : 'text-gray-300 hover:bg-white/10 border-white/20'}`}
+                      className={`h-8 px-3 rounded-md text-xs font-medium transition-colors ${
+                        L ? 'text-[#4b5563] hover:bg-black/[0.05]' : 'text-[#c9ced6] hover:bg-white/[0.06]'
+                      }`}
                     >
                       {t.common.close}
                     </button>
@@ -7906,10 +8335,10 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                       type="button"
                       disabled={searchResults.length === 0}
                       onClick={() => navigateSearchResult('prev')}
-                      className={`px-3 py-2 rounded text-[12px] font-medium transition-colors border ${
+                      className={`h-8 w-8 rounded-md text-xs font-medium transition-colors border flex items-center justify-center ${
                         searchResults.length > 0
-                          ? (L ? 'text-gray-700 hover:bg-black/5 border-black/15' : 'text-gray-300 hover:bg-white/10 border-white/20')
-                          : (L ? 'text-gray-400 border-gray-300 cursor-not-allowed' : 'text-gray-600 border-gray-700 cursor-not-allowed')
+                          ? (L ? 'text-[#374151] hover:bg-black/[0.05] border-black/[0.10]' : 'text-[#c9ced6] hover:bg-white/[0.06] border-white/[0.10]')
+                          : (L ? 'text-[#9ca3af] border-black/[0.06] cursor-not-allowed' : 'text-[#4b5563] border-white/[0.06] cursor-not-allowed')
                       }`}
                       title={t.search.previous}
                     >
@@ -7919,10 +8348,10 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                       type="button"
                       disabled={searchResults.length === 0}
                       onClick={() => navigateSearchResult('next')}
-                      className={`px-3 py-2 rounded text-[12px] font-medium transition-colors border ${
+                      className={`h-8 w-8 rounded-md text-xs font-medium transition-colors border flex items-center justify-center ${
                         searchResults.length > 0
-                          ? (L ? 'text-gray-700 hover:bg-black/5 border-black/15' : 'text-gray-300 hover:bg-white/10 border-white/20')
-                          : (L ? 'text-gray-400 border-gray-300 cursor-not-allowed' : 'text-gray-600 border-gray-700 cursor-not-allowed')
+                          ? (L ? 'text-[#374151] hover:bg-black/[0.05] border-black/[0.10]' : 'text-[#c9ced6] hover:bg-white/[0.06] border-white/[0.10]')
+                          : (L ? 'text-[#9ca3af] border-black/[0.06] cursor-not-allowed' : 'text-[#4b5563] border-white/[0.06] cursor-not-allowed')
                       }`}
                       title={t.search.next}
                     >
@@ -7932,10 +8361,10 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                       type="button"
                       disabled={!searchConfig.value.trim()}
                       onClick={handleSearch}
-                      className={`flex-1 px-4 py-2 rounded text-[12px] font-medium transition-colors ${
+                      className={`flex-1 h-8 px-4 rounded-md text-xs font-medium transition-colors ${
                         searchConfig.value.trim()
-                          ? 'text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400'
-                          : (L ? 'text-gray-400 bg-gray-200 cursor-not-allowed' : 'text-gray-500 bg-gray-700 cursor-not-allowed')
+                          ? 'text-white bg-[#e03e2d] hover:bg-[#c93324]'
+                          : (L ? 'text-[#9ca3af] bg-black/[0.05] cursor-not-allowed' : 'text-[#6b7280] bg-white/[0.05] cursor-not-allowed')
                       }`}
                     >
                       {t.toolbar.search}
@@ -7943,7 +8372,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                   </div>
                 </div>
               </div>
-              );
+);
             })()}
 
             {/* Map Properties Modal - dans le workspace */}
@@ -8032,381 +8461,31 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
               />
             )}
 
-            <div className="relative w-full h-full min-h-[420px]">
-              {/* Fenêtre Hexdump */}
-              {projectData && (
-                <>
-                  {/* Fenêtre Hexdump — fermable (croix) ; se rouvre via la
-                      ligne « Hexdump » de l'arbre des maps */}
-                  <div
-                    ref={hexdumpRef}
-                    style={{
-                      position: "absolute",
-                      top: hexdumpLayout.y,
-                      left: hexdumpLayout.x,
-                      width: hexdumpLayout.width,
-                      height: hexdumpLayout.height,
-                      // Largeur min = contenu complet du mode courant : l'ASCII
-                      // et la minimap ne peuvent jamais être rognés au resize.
-                      minWidth: HEXDUMP_WINDOW_WIDTH[hexdumpSize],
-                      minHeight: 105,
-                      maxWidth: HEXDUMP_WINDOW_WIDTH[hexdumpSize] + 80,
-                      resize: "both",
-                      overflow: "hidden",
-                      zIndex: hexdumpZIndex,
-                      background: getWindowBg(),
-                      borderColor: getBorderColor(),
-                    }}
-                    className={`border rounded-lg shadow-lg shadow-black/30 flex flex-col transition-[opacity,transform] duration-300 ease-out ${
-                      hexdumpCollapsed
-                        ? 'opacity-0 scale-95 pointer-events-none'
-                        : 'opacity-100 scale-100'
-                    }`}
-                    onMouseUp={handleHexdumpResizeStop}
-                    onMouseDownCapture={bringHexdumpToFront}
-                  >
-                    <div
-                      className="flex items-center justify-between px-3 py-[0.3rem] border-b cursor-move select-none"
-                      style={{ background: getWindowHeaderBg(), borderColor: getBorderColor() }}
-                      onMouseDown={handleHexdumpDragStart}
-                    >
-                      <div className="flex items-center gap-2" style={{ color: getWindowHeaderTextColor() }}>
-                        <Cpu className="w-5 h-5" />
-                        <span className="text-sm font-semibold">Hexdump</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className={`h-7 w-7 p-0 ${getButtonHoverClass()}`}
-                          style={{ color: getWindowHeaderTextColor() }}
-                          onClick={handleCollapseHexdump}
-                          onMouseDown={(e) => e.stopPropagation()}
-                          title={t.sidebar.closeHexdump}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="flex-1 min-h-[260px] overflow-hidden relative">
-                      <HexdumpViewer
-                        fileData={hexdumpDisplayData.length > 0 ? hexdumpDisplayData : projectData.file_data}
-                        originalFileData={originalFileDataRef.current ?? undefined}
-                        fileName={projectData.file_name}
-                        size={hexdumpSize}
-                        byteOrder={hexdumpByteOrder}
-                        format={hexdumpFormat}
-                        containerWidth="100%"
-                        minWidthOverride="0px"
-                        theme={theme}
-                        mapRegions={mappackUnlocked ? projectData.detectionResults.maps.map(m => ({
-                          name: m.name,
-                          address: m.address,
-                          size: m.size,
-                          codeblock_id: m.codeblock_id,
-                          dimensions: m.dimensions,
-                        })) : []}
-                        selectedMapAddress={hexdumpScrollToAddress}
-                        onScrollComplete={() => setHexdumpScrollToAddress(null)}
-                        onMapClick={(mapRegion) => {
-                          const map = projectData.detectionResults.maps.find(m => m.address === mapRegion.address);
-                          if (map) handleMapClick(map);
-                        }}
-                        searchResults={searchResults}
-                        currentSearchIndex={currentSearchIndex}
-                        searchDataSize={hexdumpSize}
-                        scrollKey={hexdumpScrollKey}
-                        onSearchClick={() => setShowSearchModal(true)}
-                        searchButtonLabel={t.search?.button || "Search"}
-                      />
-                      {/* Resize handle overlay - prevents scroll interference */}
-                      <div
-                        className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize"
-                        style={{ zIndex: 10 }}
-                        onMouseDown={(e) => e.stopPropagation()}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* Fenêtres maps */}
-              {openMaps.length === 0 ? (
-                <div className="flex items-center justify-center h-full min-h-[320px]" />
-              ) : (
-                <div className="relative w-full h-full min-h-[360px]">
-                  {openMaps.map((map, idx) => {
-                    const addressHex = map.address ? `0x${map.address.toString(16).toUpperCase()}` : "Map";
-                    const getDefaultLayoutForMap = (m: any, order: number) => {
-                      const mapValuesAny = m?.map_values;
-                      const dim = m?.dimensions?.TwoDimensional;
-                      const colCount =
-                        (Array.isArray(mapValuesAny?.[0]) && mapValuesAny[0].length)
-                          ? mapValuesAny[0].length
-                          : (typeof dim?.cols === "number" ? dim.cols : 1);
-                      const rowCount =
-                        Array.isArray(mapValuesAny)
-                          ? mapValuesAny.length
-                          : (typeof dim?.rows === "number" ? dim.rows : 1);
-
-                    // Largeur basée sur X (colonnes), hauteur basée sur Y (lignes)
-                    const {
-                      stickyWidth,
-                      colWidth,
-                      headerHeight,
-                      rowHeight,
-                      chromeHeight,
-                      paddingHeight,
-                    } = TEXT_VIEW_SIZING;
-                    const paddingWidth = getTextPaddingWidth(colCount);
-
-                      const tableWidth = stickyWidth + colCount * colWidth;
-                      const tableHeight = headerHeight + rowCount * rowHeight;
-
-                    const baseWidth = tableWidth + paddingWidth;
-                    const baseHeight = tableHeight + chromeHeight + paddingHeight;
-
-                    const width = Math.max(240, Math.min(3200, baseWidth));
-                    const height = Math.min(1800, Math.max(180, baseHeight));
-
-                      // cascade douce selon l'ordre d'ouverture
-                      const offset = order * 24;
-                      return {
-                        x: 40 + offset,
-                        y: 30 + offset,
-                        width,
-                        height,
-                        minWidth: Math.max(155, baseWidth),
-                        minHeight: Math.max(180, baseHeight)
-                      };
-                    };
-                    const existingLayout = mapLayouts.get(map.address);
-                    const autoLayout = getDefaultLayoutForMap(map, idx);
-                    // Ne pas écraser un layout déjà mesuré (autoSize ou resize user)
-                    const layout = existingLayout ?? autoLayout;
-                    const zIndex = 20 + idx;
-
-                    // Largeur minimale basée sur le nombre de colonnes pour éviter que la fenêtre recouvre le tableau
-                    // 56px (colonne Y-axis) + colCount * 42px (largeur min des cellules) + 20px (bordures/padding)
-                    const mapValuesForMinWidth = (map as any)?.map_values;
-                    const dimForMinWidth = (map as any)?.dimensions?.TwoDimensional;
-
-                    // Détecter si c'est une map EGR (axes inversés à l'affichage)
-                    const mapNameLowerForMinWidth = map.external_source ? '' : (map.name || '').toLowerCase();
-                    const isEgrMapForMinWidth = mapNameLowerForMinWidth.includes("egr") &&
-                      !mapNameLowerForMinWidth.includes("temperature") &&
-                      !mapNameLowerForMinWidth.includes("temp");
-                    // Drivers wish (MJD6) : stockée [pedal][rpm] mais affichée transposée
-                    // par MapViewer (RPM en lignes) — mêmes dimensions affichées que EGR.
-                    // Sans ça, le minWidth CSS est calculé sur les 16 colonnes FICHIER et
-                    // clampe la fenêtre (~500px) : léger espace à droite à l'ouverture, et
-                    // fenêtre qui ne suit plus le tableau quand on la rétrécit.
-                    const isDriversWishForMinWidth = mapNameLowerForMinWidth.includes("drivers wish");
-                    // Torque limiter EDC15P : stockée 21x3 (colonne-major) mais affichée
-                    // transposée 3x21 par MapViewer (même condition que sa règle d'affichage).
-                    // Sans ce swap, le minHeight CSS est calculé sur les 21 lignes FICHIER
-                    // et laisse un grand espace vide sous le tableau de 3 lignes.
-                    // L'EDC16 (4x25, non transposée) ne matche pas cette condition.
-                    const isTransposedTorqueLimiterForMinWidth =
-                      mapNameLowerForMinWidth.includes("torque limiter") &&
-                      typeof dimForMinWidth?.rows === "number" &&
-                      typeof dimForMinWidth?.cols === "number" &&
-                      dimForMinWidth.rows > dimForMinWidth.cols &&
-                      dimForMinWidth.rows >= 15 &&
-                      dimForMinWidth.cols <= 5;
-
-                    // Pour les maps EGR, les colonnes affichées correspondent aux rows de l'API
-                    // car MapViewer transpose les données pour l'affichage
-                    let colCountForMinWidth: number;
-                    let rowCountForMinHeight: number;
-                    if ((isEgrMapForMinWidth || isDriversWishForMinWidth || isTransposedTorqueLimiterForMinWidth) && dimForMinWidth) {
-                      // EGR / Drivers wish: displayed cols = API rows (et inversement)
-                      colCountForMinWidth = typeof dimForMinWidth.rows === "number" ? dimForMinWidth.rows : 1;
-                      rowCountForMinHeight = typeof dimForMinWidth.cols === "number" ? dimForMinWidth.cols : 1;
-                    } else {
-                      colCountForMinWidth =
-                        (Array.isArray(mapValuesForMinWidth?.[0]) && mapValuesForMinWidth[0].length)
-                          ? mapValuesForMinWidth[0].length
-                          : (typeof dimForMinWidth?.cols === "number" ? dimForMinWidth.cols : 1);
-                      rowCountForMinHeight = Array.isArray(mapValuesForMinWidth)
-                        ? mapValuesForMinWidth.length
-                        : (typeof dimForMinWidth?.rows === "number" ? dimForMinWidth.rows : 1);
-                    }
-                    // Bouton d'inversion (invertDisplay) : la vue est re-transposée par
-                    // rapport au défaut, les bornes min doivent suivre l'orientation
-                    // AFFICHÉE — sinon toute map inversée garde le clamp de l'ancienne
-                    // orientation et la fenêtre ne se réduit plus jusqu'au tableau.
-                    if (mapDisplaySettingsStore.get(map.address)?.invertDisplay === true) {
-                      const swapTmp = colCountForMinWidth;
-                      colCountForMinWidth = rowCountForMinHeight;
-                      rowCountForMinHeight = swapTmp;
-                    }
-
-                    // Bornes minimales CSS = simple garde-fou, volontairement SOUS la taille
-                    // réelle minimale : c'est la poignée custom de MapViewer qui cale la
-                    // fenêtre exactement sur le tableau à chaque instant du resize (une borne
-                    // CSS trop haute laisserait un espace résiduel impossible à combler).
-                    const viewModeForMinSize = mapViewModes.get(map.address) || "text";
-                    const isTextForMinSize = viewModeForMinSize === "text" && !(mapEasyViewStatus.get(map.address) || false);
-                    const calculatedMinWidth = 20 + colCountForMinWidth * 30;
-                    const calculatedMinHeight = 55 + rowCountForMinHeight * 12;
-                    // 175 = largeur mini pour que la rangée de boutons Text/2D/3D tienne toujours
-                    const finalMinWidth = isTextForMinSize ? Math.max(175, calculatedMinWidth) : 240;
-                    const finalMinHeight = isTextForMinSize ? Math.max(120, calculatedMinHeight) : 180;
-
-                    // Mémoiser les modifications pour éviter de recréer l'objet à chaque render
-                    const mapModifications = allMapModifications.get(map.address);
-                    const persistedAxes = mapAxisLabels.get(map.address);
-
-                    return (
-                      <div
-                        key={`map-window-${map.address}`}
-                        ref={(el) => { mapRefs.current[map.address] = el; }}
-                        data-map-address={map.address}
-                        style={{
-                          position: "absolute",
-                          top: layout.y,
-                          left: layout.x,
-                          width: layout.width,
-                          height: layout.height,
-                          overflow: "hidden",
-                          minWidth: finalMinWidth,
-                          minHeight: finalMinHeight,
-                          zIndex,
-                          background: getWindowBg(),
-                          borderColor: getBorderColor(),
-                        }}
-                        className="border rounded-lg shadow-lg shadow-black/30 flex flex-col"
-                        onMouseDownCapture={() => bringMapToFront(map.address)}
-                      >
-                        <div className="flex-1 bg-transparent relative overflow-hidden">
-                          <MapViewer
-                            key={map.address}
-                            mapData={map}
-                            fileData={projectData.file_data}
-                            projectName={projectData.project_name}
-                            fileName={projectData.file_name}
-                            viewMode={mapViewModes.get(map.address) || "text"}
-                            easyViewMode={mapEasyViewStatus.get(map.address) || false}
-                            onViewModeChange={(mode) => handleViewModeChange(map.address, mode)}
-                            onAutoSize={(w, h, source) => handleMapAutoSize(map.address, w, h, source)}
-                            userSized={userResizedMapsRef.current.has(map.address)}
-                            onDragStart={(e) => handleMapDragStart(map.address, e)}
-                            onResizeActiveChange={(active) => {
-                              setOverlayCursor('se-resize');
-                              setIsWindowDragActive(active);
-                            }}
-                            onClose={() => handleCloseMapWindow(map.address)}
-                            currentVersionId={currentVersionId}
-                            initialChangedCells={mapModifications}
-                            onModificationsChange={(changedCells) => handleMapModifications(map.address, changedCells)}
-                            initialXAxisLabels={persistedAxes?.x}
-                            initialYAxisLabels={persistedAxes?.y}
-                            onAxisLabelsChange={(axes) => handleAxisLabelsChange(map.address, axes)}
-                            onAxesFlipChange={handleAxesFlipChange}
-                            theme={theme}
-                            onSelectionChange={(info) => handleMapSelectionChange(map.address, info)}
-                            onPlot3DDataChange={handlePlot3DDataChange}
-                            onOpenProperties={() => handleOpenMapProperties(map)}
-                            disableTableColors={settings.disableTableColors}
-                            disableGraphColors={settings.disableGraphColors}
-                            allMaps={projectData.detectionResults.maps}
-                            onApplyToSimilarMaps={(targetMaps, copyType) => handleApplyToSimilarMaps(map.address, targetMaps, copyType)}
-                            displaySettings={(() => {
-                              const mapSettings = mapDisplaySettingsStore.get(map.address);
-                              if (!mapSettings) return undefined;
-                              // Les défauts d'axes (getDefaultMapDisplaySettings) sont en
-                              // orientation BACKEND, alors que MapViewer échange lui-même les
-                              // corrections des maps affichées transposées (Drivers wish MJD6…).
-                              // Or le toggle d'inversion persiste les settings complets par
-                              // défaut : forwarder ces facteurs tels quels écraserait les
-                              // corrections échangées (pédale affichée brute 0..25000, RPM
-                              // ×0.004). On ne forwarde un override d'axe QUE s'il diffère du
-                              // défaut détecté — un défaut inchangé laisse MapViewer décider.
-                              const defaults = getDefaultMapDisplaySettings(map);
-                              const axisOverride = (
-                                saved: MapDisplaySettings['xAxis'],
-                                def: MapDisplaySettings['xAxis']
-                              ) => ({
-                                mirror: saved.mirror,
-                                factor: saved.factor !== def.factor ? saved.factor : undefined,
-                                offset: saved.offset !== def.offset ? saved.offset : undefined,
-                                divisor: saved.divisor !== def.divisor ? saved.divisor : undefined,
-                                precision: saved.precision !== def.precision ? saved.precision : undefined,
-                              });
-                              return {
-                                xAxis: axisOverride(mapSettings.xAxis, defaults.xAxis),
-                                yAxis: axisOverride(mapSettings.yAxis, defaults.yAxis),
-                                map: {
-                                  factor: mapSettings.factor,
-                                  offset: mapSettings.offset,
-                                  divisor: mapSettings.divisor,
-                                  precision: mapSettings.precision,
-                                  invertDisplay: mapSettings.invertDisplay,
-                                },
-                              };
-                            })()}
-                            onToggleInvertDisplay={handleToggleInvertDisplay}
-                            incrementValue={(() => {
-                              const parsed = Number(modifyValue.replace(",", "."));
-                              return Number.isNaN(parsed) ? 1 : parsed;
-                            })()}
-                            incrementIsPercent={modifyOperation === 'percent'}
-                            incrementDisabled={modifyOperation === 'fill'}
-                            modifyCommand={map.address === activeMapAddress ? modifyCommand : null}
-                            isActive={map.address === activeMapAddress}
-                            onViewInHexdump={() => setHexdumpScrollToAddress(map.address)}
-                            ecuType={projectData?.ecu_type}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
+            <div className="relative flex w-full h-full min-h-0 overflow-hidden">
+              <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden">
+                {renderIdeTabContent(ideActiveTab, true)}
+              </div>
+              {ideSplitTab && (
+                <div className="flex-1 min-w-0 min-h-0 h-full overflow-hidden border-l" style={{ borderColor: ideColors.border }}>
+                  {renderIdeTabContent(ideSplitTab, false)}
                 </div>
               )}
-
-              {/* Fenêtre de puissance — flottante, dans le même container
-                  que les maps, calculée sur l'état en mémoire de la version */}
-              {powerFile && projectData && (
-                <FloatingWindow
-                  title={t.dashboard.powerTitle}
-                  icon={<Gauge className="w-4 h-4" />}
-                  zIndex={powerZIndex}
-                  layout={powerLayout}
-                  onLayoutChange={(l) => {
-                    powerAutoHeightRef.current = false;
-                    setPowerLayout(l);
-                  }}
-                  onClose={() => setPowerFile(null)}
-                  onFocus={bringPowerToFront}
-                  minWidth={Math.max(480, powerMinWidth)}
-                  getWindowHeaderBg={getWindowHeaderBg}
-                  getWindowHeaderTextColor={getWindowHeaderTextColor}
-                  getBorderColor={getBorderColor}
-                  getButtonHoverClass={getButtonHoverClass}
-                  getWindowBg={getWindowBg}
-                  workspaceRef={workspaceRef}
-                  closeTitle={t.common.close}
-                  onDragActiveChange={(active) => {
-                    setOverlayCursor('move');
-                    setIsWindowDragActive(active);
-                  }}
-                >
-                  <PowerEstimateModal
-                    embedded
-                    onMinWidthChange={setPowerMinWidth}
-                    onContentHeightChange={handlePowerContentHeight}
-                    file={powerFile}
-                    onClose={() => setPowerFile(null)}
-                    live={{
-                      versionId: currentVersionId || "",
-                      getState: getLivePowerState,
-                      refreshKey: powerRefreshKey,
-                    }}
+              {idePreviewOpen && (() => {
+                const activeAddr = ideActiveTab?.kind === "map" ? Number(ideActiveTab.id.slice(4)) : null;
+                const activeMapObj = activeAddr !== null ? projectData.detectionResults.maps.find((m) => m.address === activeAddr) : undefined;
+                const previewEntry = activeAddr !== null ? mapPlot3DDataRef.current.get(activeAddr) : undefined;
+                return (
+                  <DockedPreview
+                    theme={theme}
+                    mapName={activeMapObj?.name}
+                    plot3DData={previewEntry?.plot3DData}
+                    canShow3D={previewEntry?.canShow3D}
+                    xLabels={previewEntry?.xAxisLabels}
+                    yLabels={previewEntry?.yAxisLabels}
+                    onClose={() => setIdePreviewOpen(false)}
                   />
-                </FloatingWindow>
-              )}
-
+                );
+              })()}
               {/* Fenêtre « Fin d'injection » (menu Outils) : même cadre que la puissance */}
               {eoiFile && projectData && (
                 <FloatingWindow
@@ -8446,35 +8525,6 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
                 </FloatingWindow>
               )}
 
-              {/* Preview Window - dans le même container que les maps */}
-              {showPreviewWindow && (
-                <PreviewWindow
-                  key={previewWindowKey}
-                  activeMapAddress={activeMapAddress}
-                  openMaps={openMaps}
-                  plot3DDataMap={mapPlot3DDataRef.current}
-                  dataVersion={previewDataVersion}
-                  mapEasyViewStatus={mapEasyViewStatus}
-                  mapViewModes={mapViewModes}
-                  zIndex={previewZIndex}
-                  layout={previewLayout}
-                  onLayoutChange={setPreviewLayout}
-                  onClose={handlePreviewToggle}
-                  onFocus={bringPreviewToFront}
-                  theme={theme}
-                  getWindowHeaderBg={getWindowHeaderBg}
-                  getWindowHeaderTextColor={getWindowHeaderTextColor}
-                  getBorderColor={getBorderColor}
-                  getButtonHoverClass={getButtonHoverClass}
-                  getWindowBg={getWindowBg}
-                  workspaceRef={workspaceRef}
-                  t={t}
-                  onDragActiveChange={(active) => {
-                    setOverlayCursor('move');
-                    setIsWindowDragActive(active);
-                  }}
-                />
-              )}
             </div>
           </div>
         </div>
@@ -8503,74 +8553,6 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
         />
       )}
 
-      {/* Barre d'état globale (style WinOLS) - toujours visible */}
-      <div
-        className="fixed bottom-0 right-0 px-3 py-1.5 text-xs z-50 border shadow-lg shadow-black/30 font-mono"
-        style={{
-          background: getWindowHeaderBg(),
-          borderColor: getBorderColor(),
-          color: getWindowHeaderTextColor(),
-          borderTopLeftRadius: '6px',
-          borderTopRightRadius: '0px',
-          borderBottomLeftRadius: '0px',
-          borderBottomRightRadius: '0px',
-          fontVariantNumeric: 'tabular-nums',
-        }}
-      >
-        <span>
-          {isHexdumpActive ? (
-            // Affichage pour l'hexdump
-            <>
-              {t.cursor.hexdump} {projectData ? `${(projectData.file_size / 1024).toFixed(2)} KB` : ''}
-            </>
-          ) : globalCursorInfo ? (
-            // Affichage pour une map
-            <>
-              {globalCursorInfo.mapName} {globalCursorInfo.dimensions}
-              {globalCursorInfo.selectedCount > 0 && (() => {
-                const cells = globalCursorInfo.selectedCells;
-                // Cellule de référence = première dans l'ordre de lecture (ligne puis colonne)
-                const sorted = [...cells].sort((a, b) => a.row - b.row || a.col - b.col);
-                const first = sorted[0];
-                if (globalCursorInfo.selectedCount === 1 && first) {
-                  return (
-                    <>
-                      {' | '}0x{first.address.toString(16).toUpperCase()}
-                      {' | '}{t.cursor.value}: {first.value.toFixed(1)}
-                    </>
-                  );
-                }
-                // Sélection multiple : stats min / max / moyenne
-                let min = Infinity, max = -Infinity, sum = 0;
-                for (const c of cells) {
-                  if (c.value < min) min = c.value;
-                  if (c.value > max) max = c.value;
-                  sum += c.value;
-                }
-                const avg = sum / cells.length;
-                return (
-                  <>
-                    {' | '}
-                    {globalCursorInfo.selectedCount} {t.cursor.cellsSelected}
-                    {first && <>{' | '}0x{first.address.toString(16).toUpperCase()}</>}
-                    {' | '}Min: {min.toFixed(1)}
-                    {' | '}Max: {max.toFixed(1)}
-                    {' | '}{t.cursor.avg}: {avg.toFixed(1)}
-                  </>
-                );
-              })()}
-              {globalCursorInfo.selectedCount === 0 && (
-                <> | {t.cursor.clickCellDetails}</>
-              )}
-            </>
-          ) : (
-            // Affichage par défaut
-            <>
-              {t.cursor.clickMapDetails}
-            </>
-          )}
-        </span>
-      </div>
 
       {/* Map Tree Context Menu */}
       {mapTreeContextMenu && (
@@ -8580,14 +8562,13 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             position: 'fixed',
             left: mapTreeContextMenu.x,
             top: mapTreeContextMenu.y,
-            background: theme === 'light' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(22, 25, 34, 0.92)',
-            border: `1px solid ${theme === 'light' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.1)'}`,
-            backdropFilter: 'blur(18px) saturate(140%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-            color: theme === 'light' ? '#000000' : '#ffffff',
+            background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : theme === 'oled' ? 'rgba(15, 16, 19, 0.98)' : 'rgba(20, 22, 27, 0.98)',
+            border: `1px solid ${theme === 'light' ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)'}`,
+            color: theme === 'light' ? '#111827' : '#f1f3f5',
+            boxShadow: theme === 'light' ? '0 8px 24px rgba(15, 23, 42, 0.12)' : '0 8px 24px rgba(0, 0, 0, 0.45)',
             zIndex: 9999,
           }}
-          className="rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 text-[12px] min-w-[180px]"
+          className="rounded-md p-1 flex flex-col gap-px text-xs min-w-[180px]"
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
         >
@@ -8635,77 +8616,63 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       )}
 
       {/* Mappack Unlock Confirmation Popup */}
-      {showUnlockConfirm && (
+      {showUnlockConfirm && (() => {
+        const L = theme === 'light';
+        const ink = L ? 'text-[#111827]' : 'text-[#f1f3f5]';
+        const muted = L ? 'text-[#4b5563]' : 'text-[#98a0ae]';
+        const hairline = L ? 'border-black/[0.09]' : 'border-white/[0.09]';
+        return (
         <div
           className="fixed inset-0 z-[80] flex items-center justify-center backdrop-blur-sm"
-          style={{
-            backgroundColor: '#000000a2',
-            animation: 'backdropFadeIn 0.2s ease-out forwards'
-          }}
+          style={{ backgroundColor: '#000000a2', animation: 'backdropFadeIn 0.2s ease-out forwards' }}
         >
           <div
-            className="relative w-full max-w-md overflow-hidden"
-            style={{
-              animation: 'modalExpand 0.2s ease-out forwards'
-            }}
+            className={`relative w-full max-w-sm mx-4 border rounded-lg overflow-hidden ${hairline}`}
+            style={{ ...(L ? MODAL_GLASS_LIGHT : MODAL_GLASS), animation: 'modalExpand 0.2s ease-out forwards' }}
           >
-            {/* Close button */}
-            <button
-              onClick={() => setShowUnlockConfirm(false)}
-              className="absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors hover:bg-white/5"
-              style={{ color: 'rgba(255, 255, 255, 0.6)' }}
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="border rounded-lg p-8" style={MODAL_GLASS}>
-              {/* Header with icon */}
-              <div className="flex flex-col items-center mb-6">
-                <div
-                  className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
-                  style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(99, 102, 241, 0.15))' }}
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#lockGradient)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <defs>
-                      <linearGradient id="lockGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#3b82f6" />
-                        <stop offset="100%" stopColor="#6366f1" />
-                      </linearGradient>
-                    </defs>
-                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                  </svg>
-                </div>
-
-                <h2 className="text-xl font-semibold text-center text-white">
-                  {t.mappack?.confirmUnlock || "Confirm Unlock"}
-                </h2>
-                <p className="text-sm mt-2 text-center" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                  {t.mappack?.confirmUnlockQuestion || "Do you want to confirm the mappack unlock?"}
-                </p>
+            <div className={`flex items-center gap-3 px-5 py-4 border-b ${hairline}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${L ? 'border-black/10 bg-black/[0.04] text-[#374151]' : 'border-white/10 bg-white/[0.05] text-[#c9ced6]'}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
               </div>
-
-              {/* Action buttons */}
-              <div className="flex gap-3">
-                <Button
-                  onClick={() => setShowUnlockConfirm(false)}
-                  variant="outline"
-                  className="flex-1"
-                >
-                  {t.common?.cancel || "Cancel"}
-                </Button>
-                <Button
-                  onClick={confirmUnlockMappack}
-                  className="flex-1 bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white"
-                >
-                  {t.mappack?.confirmUnlockButton || "Unlock"}
-                </Button>
-              </div>
+              <h2 className={`text-sm font-semibold tracking-tight flex-1 ${ink}`}>
+                {t.mappack?.confirmUnlock || "Confirm Unlock"}
+              </h2>
+              <button
+                onClick={() => setShowUnlockConfirm(false)}
+                aria-label="Close"
+                className={`p-1.5 rounded-md transition-colors ${L ? 'text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]' : 'text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]'}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="px-5 py-4">
+              <p className={`text-xs leading-relaxed ${muted}`}>
+                {t.mappack?.confirmUnlockQuestion || "Do you want to confirm the mappack unlock?"}
+              </p>
+            </div>
+            <div className={`flex justify-end gap-2 px-5 py-3 border-t ${hairline}`}>
+              <button
+                onClick={() => setShowUnlockConfirm(false)}
+                className={`h-8 px-3 rounded-md text-xs font-medium transition-colors ${L ? 'text-[#4b5563] hover:bg-black/[0.04]' : 'text-[#c9ced6] hover:bg-white/[0.05]'}`}
+              >
+                {t.common?.cancel || "Cancel"}
+              </button>
+              <button
+                onClick={confirmUnlockMappack}
+                className="h-8 px-3 rounded-md text-xs font-medium bg-[#e03e2d] hover:bg-[#c93324] text-white transition-colors"
+              >
+                {t.mappack?.confirmUnlockButton || "Unlock"}
+              </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
+      {/* Solutions Modal */}
       {/* Solutions Modal */}
       {isSolutionsOpen && projectData && (
         <SolutionsModal
@@ -9071,80 +9038,95 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
 
       {/* État du mappack : rapport de complétude EDC16. S'ouvre au clic sur
           le badge %, et automatiquement au chargement s'il manque des maps. */}
-      {showMappackHealth && expectedMaps && (
+      {showMappackHealth && expectedMaps && (() => {
+        const L = theme === 'light';
+        const ink = L ? 'text-[#111827]' : 'text-[#f1f3f5]';
+        const muted = L ? 'text-[#4b5563]' : 'text-[#98a0ae]';
+        const hairline = L ? 'border-black/[0.09]' : 'border-white/[0.09]';
+        const accent = L ? 'text-[#b82c1e]' : 'text-[#f06a5a]';
+        return (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center backdrop-blur-sm"
           style={{ backgroundColor: '#000000a2' }}
           onClick={() => setShowMappackHealth(false)}
         >
           <div
-            className="border rounded-lg p-6 max-w-md w-full mx-4 max-h-[85vh] overflow-y-auto upload-scroll"
-            style={theme === 'light' ? MODAL_GLASS_LIGHT : MODAL_GLASS}
+            className={`border rounded-lg max-w-md w-full mx-4 max-h-[85vh] overflow-y-auto upload-scroll ${hairline}`}
+            style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold" style={{ color: getTextColor() }}>
+            <div className={`flex items-center gap-3 px-5 py-4 border-b ${hairline}`}>
+              <h2 className={`text-sm font-semibold tracking-tight flex-1 ${ink}`}>
                 {t.mappackHealth.title}
               </h2>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-sm font-bold tabular-nums ${
+                className={`px-2 py-0.5 rounded-md border text-xs font-semibold tabular-nums ${
                   missingExpected.length === 0
-                    ? (theme === 'light' ? 'bg-emerald-500/20 text-emerald-700' : 'bg-emerald-500/15 text-emerald-400')
-                    : (theme === 'light' ? 'bg-orange-500/20 text-orange-700' : 'bg-orange-500/15 text-orange-400')
+                    ? (L ? 'border-black/[0.10] bg-black/[0.03] text-[#374151]' : 'border-white/[0.10] bg-white/[0.04] text-[#c9ced6]')
+                    : (L ? 'border-[#d63626]/25 bg-[#d63626]/[0.06] text-[#b82c1e]' : 'border-[#e03e2d]/30 bg-[#e03e2d]/[0.12] text-[#f06a5a]')
                 }`}
               >
                 {mappackConfidence}%
               </span>
-            </div>
-            <p className="text-sm mb-3" style={{ color: theme === 'light' ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.6)' }}>
-              {t.mappackHealth.intro}
-            </p>
-            {missingExpected.length === 0 ? (
-              <p className={`text-sm mb-4 ${theme === 'light' ? 'text-emerald-700' : 'text-emerald-400'}`}>{t.mappackHealth.allGood}</p>
-            ) : (
-              <>
-                <p className={`text-sm mb-2 font-medium ${theme === 'light' ? 'text-orange-700' : 'text-orange-400'}`}>{t.mappackHealth.missingIntro}</p>
-                <div className="rounded-md border mb-3 px-3 py-1.5" style={{ borderColor: theme === 'light' ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.1)' }}>
-                  {missingExpected.map((e) => (
-                    <div key={e.label} className="flex items-center justify-between py-1 text-sm">
-                      <span className="text-orange-400">{e.label}</span>
-                      <span className="font-mono text-xs text-orange-400">{e.found}/{e.expected}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-sm mb-4" style={{ color: theme === 'light' ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.6)' }}>
-                  {t.mappackHealth.advice}
-                </p>
-              </>
-            )}
-            {/* Détail complet des familles vérifiées */}
-            <div className="rounded-md border px-3 py-1.5 mb-4" style={{ borderColor: theme === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)' }}>
-              {expectedMaps.map((e) => {
-                const ok = e.found >= e.expected;
-                return (
-                  <div key={e.label} className="flex items-center justify-between py-0.5 text-xs">
-                    <span style={{ color: ok ? (theme === 'light' ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.7)') : '#fb923c' }}>
-                      {e.label}
-                    </span>
-                    <span className={`font-mono ${ok ? 'text-emerald-400' : 'text-orange-400'}`}>
-                      {e.found}/{e.expected} {ok ? '✓' : '✗'}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex justify-end">
-              <Button
+              <button
                 onClick={() => setShowMappackHealth(false)}
-                className="bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white"
+                aria-label="Close"
+                className={`p-1.5 rounded-md transition-colors ${L ? 'text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]' : 'text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]'}`}
               >
-                {t.mappackHealth.close}
-              </Button>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="px-5 py-4">
+              <p className={`text-xs leading-relaxed mb-3 ${muted}`}>
+                {t.mappackHealth.intro}
+              </p>
+              {missingExpected.length === 0 ? (
+                <p className={`text-xs mb-4 font-medium ${ink}`}>{t.mappackHealth.allGood}</p>
+              ) : (
+                <>
+                  <p className={`text-xs mb-2 font-medium ${accent}`}>{t.mappackHealth.missingIntro}</p>
+                  <div className={`rounded-md border mb-3 px-3 py-1.5 ${hairline}`}>
+                    {missingExpected.map((e) => (
+                      <div key={e.label} className="flex items-center justify-between py-1 text-xs">
+                        <span className={ink}>{e.label}</span>
+                        <span className={`font-mono tabular-nums ${accent}`}>{e.found}/{e.expected}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className={`text-xs leading-relaxed mb-4 ${muted}`}>
+                    {t.mappackHealth.advice}
+                  </p>
+                </>
+              )}
+              {/* Détail complet des familles vérifiées */}
+              <div className={`rounded-md border px-3 py-1.5 mb-4 ${hairline}`}>
+                {expectedMaps.map((e) => {
+                  const ok = e.found >= e.expected;
+                  return (
+                    <div key={e.label} className="flex items-center justify-between py-0.5 text-xs">
+                      <span className={ok ? muted : accent}>{e.label}</span>
+                      <span className={`font-mono tabular-nums ${ok ? muted : accent}`}>
+                        {e.found}/{e.expected} {ok ? '✓' : '✗'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className={`flex justify-end pt-3 border-t ${hairline}`}>
+                <button
+                  onClick={() => setShowMappackHealth(false)}
+                  className="h-8 px-3 rounded-md text-xs font-medium bg-[#e03e2d] hover:bg-[#c93324] text-white transition-colors"
+                >
+                  {t.mappackHealth.close}
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
+      {/* Mappack Export Modal */}
       {/* Mappack Export Modal */}
       {isMappackExportModalOpen && (
         <MappackExportModal
@@ -9166,7 +9148,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       {/* DTC Disabled Notification */}
       {dtcNotification.visible && (
         <div
-          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-1.5 rounded-full ${theme === "light" ? "text-slate-900" : "text-white"}`}
+          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-2 rounded-md ${theme === "light" ? "text-[#111827]" : "text-[#f1f3f5]"}`}
           style={{
             ...(theme === "light" ? TOAST_GLASS_LIGHT : TOAST_GLASS),
             left: '50%',
@@ -9174,8 +9156,8 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             animation: dtcNotification.fading ? 'fadeOutDown 0.5s ease-out forwards' : 'slideUp 0.3s ease-out forwards',
           }}
         >
-          <span className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(249, 115, 22, 0.15)' }}>
-            <svg className="w-3.5 h-3.5" fill="none" stroke="#f97316" viewBox="0 0 24 24">
+          <span className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(224, 62, 45, 0.12)' }}>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="#e03e2d" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
             </svg>
           </span>
@@ -9188,7 +9170,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       {/* Solution Applied Notification */}
       {solutionNotification.visible && (
         <div
-          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-1.5 rounded-full ${theme === "light" ? "text-slate-900" : "text-white"}`}
+          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-2 rounded-md ${theme === "light" ? "text-[#111827]" : "text-[#f1f3f5]"}`}
           style={{
             ...(theme === "light" ? TOAST_GLASS_LIGHT : TOAST_GLASS),
             left: '50%',
@@ -9196,8 +9178,8 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             animation: solutionNotification.fading ? 'fadeOutDown 0.5s ease-out forwards' : 'slideUp 0.3s ease-out forwards',
           }}
         >
-          <span className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(239, 68, 68, 0.15)' }}>
-            <PiHeadCircuit className="w-3.5 h-3.5" style={{ color: '#ef4444' }} />
+          <span className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(224, 62, 45, 0.12)' }}>
+            <PiHeadCircuit className="w-3.5 h-3.5" style={{ color: '#e03e2d' }} />
           </span>
           <span className="font-medium">
             {solutionNotification.count} {t.sidebar.solutions}
@@ -9208,7 +9190,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       {/* Save/Version Notification */}
       {saveNotification.visible && (
         <div
-          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-1.5 rounded-full ${theme === "light" ? "text-slate-900" : "text-white"}`}
+          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-2 rounded-md ${theme === "light" ? "text-[#111827]" : "text-[#f1f3f5]"}`}
           style={{
             ...(theme === "light" ? TOAST_GLASS_LIGHT : TOAST_GLASS),
             left: '50%',
@@ -9216,8 +9198,8 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             animation: saveNotification.fading ? 'fadeOutDown 0.5s ease-out forwards' : 'slideUp 0.3s ease-out forwards',
           }}
         >
-          <span className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(34, 197, 94, 0.15)' }}>
-            <svg className="w-3.5 h-3.5" fill="none" stroke="#22c55e" viewBox="0 0 24 24">
+          <span className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0" style={{ backgroundColor: theme === 'light' ? 'rgba(17,24,39,0.07)' : 'rgba(241,243,245,0.09)' }}>
+            <svg className="w-3.5 h-3.5" fill="none" stroke={theme === 'light' ? '#374151' : '#d7dce3'} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </span>
@@ -9230,7 +9212,7 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
       {/* Version Limit Notification */}
       {versionLimitNotification.visible && (
         <div
-          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-1.5 rounded-full ${theme === "light" ? "text-slate-900" : "text-white"}`}
+          className={`fixed bottom-6 z-[100] flex items-center gap-2.5 px-3 py-2 rounded-md ${theme === "light" ? "text-[#111827]" : "text-[#f1f3f5]"}`}
           style={{
             ...(theme === "light" ? TOAST_GLASS_LIGHT : TOAST_GLASS),
             left: '50%',
@@ -9238,8 +9220,8 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
             animation: versionLimitNotification.fading ? 'fadeOutDown 0.5s ease-out forwards' : 'slideUp 0.3s ease-out forwards',
           }}
         >
-          <span className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(239, 68, 68, 0.15)' }}>
-            <AlertTriangle className="w-3.5 h-3.5" style={{ color: '#ef4444' }} />
+          <span className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'rgba(224, 62, 45, 0.12)' }}>
+            <AlertTriangle className="w-3.5 h-3.5" style={{ color: '#e03e2d' }} />
           </span>
           <div className="flex flex-col pr-1">
             <span className="font-medium text-sm">{t.versionDialogs.limitReachedTitle}</span>
@@ -9248,6 +9230,82 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
         </div>
       )}
 
+      </div>
+
+      <IdeStatusBar
+        theme={theme}
+        fileName={projectData.file_name || projectData.project_name}
+        fileSize={projectData.file_data?.length || 0}
+        mapCount={projectData.detectionResults?.maps?.length || 0}
+        recognized={idePaletteMaps.length}
+        checksumStatus={checksumStatus}
+        checksumLabel={ideChecksumLabel}
+        unsavedCount={getUnsavedModificationsCount()}
+        versionName={ideVersionName}
+        selection={ideSelectionSummary}
+        notification={saveNotification.visible ? saveNotification.message : undefined}
+        onChecksumClick={handleRecalcChecksum}
+      />
+
+      <CommandPalette
+        open={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        theme={theme}
+        maps={idePaletteMaps}
+        actions={idePaletteActions}
+        onSelectMap={(address) => {
+          const found = projectData.detectionResults.maps.find((m) => m.address === address);
+          if (found) handleMapClick(found);
+        }}
+      />
+
+      {tabContextMenu && (
+        <TabContextMenu
+          theme={theme}
+          x={tabContextMenu.x}
+          y={tabContextMenu.y}
+          tab={tabContextMenu.tab}
+          isSplit={splitTabId === tabContextMenu.tab.id}
+          onClose={() => {
+            closeIdeTab(tabContextMenu.tab.id);
+            setTabContextMenu(null);
+          }}
+          onPin={() => {
+            if (tabContextMenu.tab.preview) {
+              pinIdeTab(tabContextMenu.tab.id);
+            } else {
+              setIdeTabs((prev) => prev.map((t) => (t.id === tabContextMenu.tab.id ? { ...t, preview: true } : t)));
+            }
+            setTabContextMenu(null);
+          }}
+          onSplit={() => {
+            toggleIdeSplit(tabContextMenu.tab.id);
+            setTabContextMenu(null);
+          }}
+          onCloseOthers={() => {
+            const keepId = tabContextMenu.tab.id;
+            setIdeTabs((prev) => prev.filter((t) => t.id === keepId));
+            setActiveTabId(keepId);
+            if (splitTabId && splitTabId !== keepId) setSplitTabId(null);
+            setTabContextMenu(null);
+          }}
+          onCloseAll={() => {
+            setIdeTabs([]);
+            setActiveTabId(null);
+            setSplitTabId(null);
+            setOpenMaps([]);
+            setActiveMapAddress(null);
+            setTabContextMenu(null);
+          }}
+          onCopyAddress={() => {
+            if (tabContextMenu.tab.kind === "map") {
+              const addr = Number(tabContextMenu.tab.id.slice(4));
+              void navigator.clipboard?.writeText("0x" + addr.toString(16).toUpperCase());
+            }
+            setTabContextMenu(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -9255,8 +9313,8 @@ await axios.put("/api/versioning/map-edits", { versionId: currentVersionId, edit
 // Dégradé « modifié » de la liste des maps (texte en bg-clip-text). Sur le
 // thème clair, une map ouverte a un fond rouge translucide : le dégradé
 // standard s'y noyait, on l'assombrit pour rester lisible.
-const MODIFIED_TEXT_GRADIENT_DARK = 'bg-gradient-to-r from-red-600 via-red-500 to-orange-500 bg-clip-text text-transparent';
-const MODIFIED_TEXT_GRADIENT_LIGHT = 'bg-gradient-to-r from-red-800 via-red-700 to-orange-700 bg-clip-text text-transparent';
+const MODIFIED_TEXT_GRADIENT_DARK = 'text-[#f06458]';
+const MODIFIED_TEXT_GRADIENT_LIGHT = 'text-[#c93324]';
 
 export default function EditorPage() {
   return (

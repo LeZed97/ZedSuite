@@ -32,96 +32,95 @@ export function MappackExportModal({
   const themeCtx = useThemeOptional();
   const L = (themeCtx?.theme ?? "default") === "light";
 
+  const ink = L ? "text-[#111827]" : "text-[#f1f3f5]";
+  const muted = L ? "text-[#4b5563]" : "text-[#98a0ae]";
+  const hairline = L ? "border-black/10" : "border-white/[0.09]";
+  const iconBox = exportComplete
+    ? L
+      ? "border-black/10 bg-black/[0.04] text-[#374151]"
+      : "border-white/10 bg-white/[0.05] text-[#c9ced6]"
+    : L
+      ? "border-[#e03e2d]/25 bg-[#e03e2d]/[0.07] text-[#d63626]"
+      : "border-[#e03e2d]/30 bg-[#e03e2d]/[0.12] text-[#f06a5a]";
 
   return (
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center backdrop-blur-sm"
       style={{
-        backgroundColor: '#000000a2',
-        animation: isClosing ? 'backdropFadeOut 0.2s ease-out forwards' : 'backdropFadeIn 0.2s ease-out forwards'
+        backgroundColor: "#000000a2",
+        animation: isClosing
+          ? "backdropFadeOut 0.2s ease-out forwards"
+          : "backdropFadeIn 0.2s ease-out forwards",
       }}
+      onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md overflow-hidden"
+        className="relative w-full max-w-md mx-4"
         style={{
-          animation: isClosing ? 'modalCollapse 0.2s ease-out forwards' : 'modalExpand 0.2s ease-out forwards'
+          animation: isClosing
+            ? "modalCollapse 0.2s ease-out forwards"
+            : "modalExpand 0.2s ease-out forwards",
         }}
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Close button - only on initial choice screen */}
-        {!isExporting && !exportComplete && (
-          <button
-            onClick={onClose}
-            className={`absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors ${L ? "hover:bg-black/5" : "hover:bg-white/5"}`}
-            style={{ color: L ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.6)' }}
-          >
-            <X className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* Modal Content - Same style as ChecksumModal */}
-        <div className="border rounded-lg p-8" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
-          {/* Header with icon */}
-          <div className="flex flex-col items-center mb-6">
-            {/* Circular icon - animate during export. Default/exporting use the
-                editor logo's red gradient, translucent like the checksum
-                modal's blue disc; success stays green. */}
+        <div className="border rounded-lg overflow-hidden" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
+          <div className={`flex items-start gap-3 px-6 py-5 border-b ${hairline}`}>
             <div
-              className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 ${
-                exportComplete
-                  ? ''
-                  : 'bg-gradient-to-br from-red-600/20 via-red-500/20 to-orange-500/20'
-              }`}
-              style={exportComplete ? { backgroundColor: 'rgba(34, 197, 94, 0.15)' } : undefined}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${iconBox}`}
             >
               {exportComplete ? (
-                <Check className="w-10 h-10" style={{ color: '#22c55e' }} />
+                <Check className="h-4 w-4" />
               ) : isExporting ? (
-                <RefreshCw className={`w-10 h-10 animate-spin ${L ? "text-slate-700" : "text-white"}`} />
+                <RefreshCw className="h-4 w-4 animate-spin" />
               ) : (
-                <FileJson className={`w-10 h-10 ${L ? "text-slate-700" : "text-white"}`} />
+                <FileJson className="h-4 w-4" />
               )}
             </div>
-
-            {/* Title */}
-            <h2 className={`text-xl font-semibold text-center ${L ? "text-slate-900" : "text-white"}`}>
-              {isExporting
-                ? t.mappackExport.exporting
-                : exportComplete
-                  ? t.mappackExport.complete
-                  : t.mappackExport.title}
-            </h2>
-
-            {/* Details - hidden during export/complete */}
-            {!isExporting && !exportComplete && (
-              <div className="mt-4 text-center space-y-1">
-                <p className="text-sm" style={{ color: L ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.6)' }}>
+            <div className="min-w-0 flex-1">
+              <h2 className={`text-base font-semibold leading-6 tracking-tight ${ink}`}>
+                {isExporting
+                  ? t.mappackExport.exporting
+                  : exportComplete
+                    ? t.mappackExport.complete
+                    : t.mappackExport.title}
+              </h2>
+              {!isExporting && !exportComplete && (
+                <p className={`mt-1 text-sm leading-relaxed ${muted}`}>
                   {description ?? t.mappackExport.description}
                 </p>
-                {/* Local app: export is free and unlimited — the cost line only
-                    shows when a cost is actually configured (never by default) */}
-                {cost > 0 && (
-                  <p className="text-sm font-medium flex items-center justify-center gap-1.5" style={{ color: '#3b82f6' }}>
-                    <Coins className="w-4 h-4 text-blue-400" />
-                    {t.mappackExport.cost.replace("{cost}", String(cost))}
-                  </p>
-                )}
-              </div>
+              )}
+            </div>
+            {!isExporting && !exportComplete && (
+              <button
+                onClick={onClose}
+                className={`-mr-1 -mt-1 p-1.5 rounded-md transition-colors ${muted} ${
+                  L ? "hover:bg-black/5 hover:text-[#111827]" : "hover:bg-white/5 hover:text-[#f1f3f5]"
+                }`}
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
             )}
           </div>
 
+          {/* Details - hidden during export/complete */}
+          {!isExporting && !exportComplete && cost > 0 && (
+            <div className={`flex items-center gap-2 px-6 py-3 border-b text-sm tabular-nums ${hairline} ${muted}`}>
+              <Coins className="h-3.5 w-3.5 shrink-0" />
+              <span>{t.mappackExport.cost.replace("{cost}", String(cost))}</span>
+            </div>
+          )}
+
           {/* Action buttons - hidden during export */}
           {!isExporting && !exportComplete && (
-            <div className="flex gap-3">
-              <Button
-                onClick={onClose}
-                variant="outline"
-                className="flex-1"
-              >
+            <div className="px-6 py-4 flex justify-end gap-2">
+              <Button onClick={onClose} variant="outline" size="sm" className="h-9 px-4">
                 {t.mappackExport.cancel}
               </Button>
               <Button
                 onClick={onConfirm}
-                className="flex-1 bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white"
+                size="sm"
+                className="h-9 px-5 bg-[#e03e2d] hover:bg-[#c93324] text-white"
               >
                 {t.mappackExport.confirm}
               </Button>
@@ -140,24 +139,12 @@ export function MappackExportModal({
           to { opacity: 0; }
         }
         @keyframes modalExpand {
-          from {
-            opacity: 0;
-            transform: scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
         }
         @keyframes modalCollapse {
-          from {
-            opacity: 1;
-            transform: scale(1);
-          }
-          to {
-            opacity: 0;
-            transform: scale(0.95);
-          }
+          from { opacity: 1; transform: translateY(0); }
+          to { opacity: 0; transform: translateY(6px); }
         }
       `}</style>
     </div>

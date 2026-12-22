@@ -418,18 +418,31 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
 
   // Boutons Actualiser / Export PDF (et la croix en modale)
   // Mêmes boutons, séparés pour la grille de la fenêtre de l'éditeur
+  const ink = L ? "text-[#111827]" : "text-[#f1f3f5]";
+  const muted = L ? "text-[#4b5563]" : "text-[#98a0ae]";
+  const hairline = L ? "border-black/[0.09]" : "border-white/[0.09]";
+  const panelBg = L ? "bg-black/[0.02]" : "bg-white/[0.02]";
+  const inputCls = `w-full h-9 px-3 rounded-md border text-sm outline-none transition-colors focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/25 ${
+    L
+      ? "bg-white border-black/[0.14] text-[#111827] placeholder:text-[#6b7280]"
+      : "bg-white/[0.03] border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]"
+  }`;
+  const outlineBtn = `flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium transition-colors border ${
+    L
+      ? "border-black/[0.12] text-[#374151] hover:bg-black/[0.04]"
+      : "border-white/[0.10] text-[#c9ced6] hover:bg-white/[0.05]"
+  }`;
+  const accentBtn =
+    "flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium transition-colors bg-[#e03e2d] text-white hover:bg-[#c93324]";
+
   const refreshButton = <>{live && (
               <button
                 onClick={() => setRefreshTick((n) => n + 1)}
                 disabled={loading}
                 title={t.dashboard.powerRefresh}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
-                  L
-                    ? "border-black/10 bg-black/5 text-slate-700 hover:bg-black/10"
-                    : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
-                } ${loading ? "opacity-60 cursor-wait" : ""}`}
+                className={`${outlineBtn} ${loading ? "opacity-60 cursor-wait" : ""}`}
               >
-                <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                 {t.dashboard.powerRefresh}
               </button>
             )}</>;
@@ -437,31 +450,23 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
               <button
                 onClick={openExportDialog}
                 disabled={exporting}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
-                  L
-                    ? "border-blue-600/30 bg-blue-600/10 text-blue-700 hover:bg-blue-600/20"
-                    : "border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20"
-                } ${exporting ? "opacity-60 cursor-wait" : ""}`}
+                className={`${accentBtn} ${exporting ? "opacity-60 cursor-wait" : ""}`}
               >
-                <FileDown className="w-4 h-4" />
+                <FileDown className="w-3.5 h-3.5" />
                 {t.dashboard.powerExportPdf}
               </button>
             )}</>;
 
   const headerActions = (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {live && (
               <button
                 onClick={() => setRefreshTick((n) => n + 1)}
                 disabled={loading}
                 title={t.dashboard.powerRefresh}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
-                  L
-                    ? "border-black/10 bg-black/5 text-slate-700 hover:bg-black/10"
-                    : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
-                } ${loading ? "opacity-60 cursor-wait" : ""}`}
+                className={`${outlineBtn} ${loading ? "opacity-60 cursor-wait" : ""}`}
               >
-                <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                 {t.dashboard.powerRefresh}
               </button>
             )}
@@ -469,23 +474,23 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
               <button
                 onClick={openExportDialog}
                 disabled={exporting}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors border ${
-                  L
-                    ? "border-blue-600/30 bg-blue-600/10 text-blue-700 hover:bg-blue-600/20"
-                    : "border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20"
-                } ${exporting ? "opacity-60 cursor-wait" : ""}`}
+                className={`${accentBtn} ${exporting ? "opacity-60 cursor-wait" : ""}`}
               >
-                <FileDown className="w-4 h-4" />
+                <FileDown className="w-3.5 h-3.5" />
                 {t.dashboard.powerExportPdf}
               </button>
             )}
             {!embedded && (
               <button
                 onClick={onClose}
-                className={`p-2 rounded-lg transition-colors ${L ? "hover:bg-black/5" : "hover:bg-white/5"}`}
-                style={{ color: L ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.6)" }}
+                aria-label="Close"
+                className={`p-1.5 rounded-md transition-colors ${
+                  L
+                    ? "text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]"
+                    : "text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]"
+                }`}
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -501,42 +506,41 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
         className={
           embedded
             ? "pw-root relative w-full h-full p-4 overflow-y-auto"
-            : "relative w-full max-w-5xl mx-4 border rounded-lg p-6 max-h-[92vh] overflow-y-auto"
+            : "relative w-full max-w-5xl mx-4 max-h-[92vh] overflow-y-auto upload-scroll border rounded-lg"
         }
         style={embedded ? undefined : { ...(L ? MODAL_GLASS_LIGHT : MODAL_GLASS), animation: "modalExpand 0.2s ease-out forwards" }}
         onClick={(e) => e.stopPropagation()}
       >
-      <div ref={contentRef} style={{ display: "flow-root" }}>
-        {/* Header — modale seulement : dans l'éditeur le cadre porte l'icône
-            et le titre, et les boutons rejoignent la ligne des réglages */}
-        {!embedded && (
-        <div className="flex items-start justify-between mb-4">
-            <div className="flex items-center gap-3">
-              {/* Icône neutre, noire ou blanche selon le thème (pas de dégradé orange) */}
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center border ${L ? "border-black/10 bg-black/5" : "border-white/10 bg-white/5"}`}
-              >
-                <Gauge className="w-5 h-5" style={{ color: L ? "#000000" : "#ffffff" }} />
-              </div>
-              <div>
-                <h2 className={`text-lg font-semibold leading-tight ${L ? "text-slate-900" : "text-white"}`}>
-                  {t.dashboard.powerTitle}
-                </h2>
-                <p className="text-xs text-slate-400 truncate max-w-md">
-                  {file.project_name || file.original_name}
-                  {file.customer ? ` — ${file.customer}` : ""}
-                </p>
-              </div>
+      {!embedded && (
+        <div className={`flex items-start justify-between gap-4 px-6 py-5 border-b ${hairline}`}>
+          <div className="flex items-start gap-3 min-w-0">
+            {/* Icône neutre, graphite selon le thème (pas de dégradé) */}
+            <div
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${
+                L ? "border-black/10 bg-black/[0.04] text-[#374151]" : "border-white/10 bg-white/[0.05] text-[#c9ced6]"
+              }`}
+            >
+              <Gauge className="h-4 w-4" />
             </div>
-
+            <div className="min-w-0">
+              <h2 className={`text-base font-semibold leading-6 tracking-tight ${ink}`}>
+                {t.dashboard.powerTitle}
+              </h2>
+              <p className={`text-xs truncate max-w-md ${muted}`}>
+                {file.project_name || file.original_name}
+                {file.customer ? ` — ${file.customer}` : ""}
+              </p>
+            </div>
+          </div>
           {headerActions}
         </div>
-        )}
+      )}
 
+      <div ref={contentRef} className={embedded ? "" : "px-6 py-5"} style={{ display: "flow-root" }}>
         {/* Controls */}
-        <div className={embedded ? "pw-grid mb-3" : "flex flex-wrap items-center gap-4 mb-3"}>
+        <div className={embedded ? "pw-grid mb-3" : "flex flex-wrap items-center gap-x-4 gap-y-2.5 mb-4"}>
           <div className="flex items-center gap-2 pw-ctrl">
-            <span className="text-sm text-slate-400">{t.dashboard.powerVersion}:</span>
+            <span className={`text-xs font-medium whitespace-nowrap ${muted}`}>{t.dashboard.powerVersion}:</span>
             <StyledSelect
               appearance="auto"
               value={versionId}
@@ -546,7 +550,7 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
             />
           </div>
           <div className="flex items-center gap-2 pw-ctrl">
-            <span className="text-sm text-slate-400">{t.dashboard.powerEngine}:</span>
+            <span className={`text-xs font-medium whitespace-nowrap ${muted}`}>{t.dashboard.powerEngine}:</span>
             <StyledSelect
               appearance="auto"
               value={preset}
@@ -556,7 +560,7 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
             />
           </div>
           <div className="flex items-center gap-2 pw-ctrl">
-            <span className="text-sm text-slate-400">{t.dashboard.powerEfficiency}:</span>
+            <span className={`text-xs font-medium whitespace-nowrap ${muted}`}>{t.dashboard.powerEfficiency}:</span>
             <StyledSelect
               appearance="auto"
               value={String(efficiency)}
@@ -572,7 +576,7 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
           </div>
           {anyIqBased && !isVmPump && (
             <div className="flex items-center gap-2 pw-ctrl">
-              <span className="text-sm text-slate-400">{t.dashboard.powerNozzle}:</span>
+              <span className={`text-xs font-medium whitespace-nowrap ${muted}`}>{t.dashboard.powerNozzle}:</span>
               <StyledSelect
                 appearance="auto"
                 value={nozzle}
@@ -592,8 +596,8 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
 
         {/* Sélection des codeblocks / cartes */}
         {results.length > 1 && (
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            <span className="text-sm text-slate-400">{t.dashboard.powerSources}:</span>
+          <div className="flex flex-wrap items-center gap-1.5 mb-4">
+            <span className={`text-xs font-medium mr-1 ${muted}`}>{t.dashboard.powerSources}:</span>
             {results.map((r) => {
               const active = selected.includes(r.source.id);
               const color = colorOf(r.source.id);
@@ -601,18 +605,19 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
                 <button
                   key={r.source.id}
                   onClick={() => toggleSource(r.source.id)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all ${
+                  aria-pressed={active}
+                  className={`flex items-center gap-1.5 h-7 px-2.5 rounded-md border text-xs font-medium transition-colors ${
                     active
                       ? L
-                        ? "border-black/20 bg-black/[0.06] text-slate-900"
-                        : "border-white/25 bg-white/[0.08] text-white"
+                        ? "border-[#d63626]/60 bg-[#d63626]/[0.06] text-[#111827]"
+                        : "border-[#e03e2d]/60 bg-[#e03e2d]/[0.12] text-[#f1f3f5]"
                       : L
-                        ? "border-black/[0.08] text-slate-400 hover:border-black/15"
-                        : "border-white/[0.08] text-slate-500 hover:border-white/15"
+                        ? "border-black/[0.10] text-[#6b7280] hover:bg-black/[0.03]"
+                        : "border-white/[0.09] text-[#98a0ae] hover:bg-white/[0.04]"
                   }`}
                 >
                   <span
-                    className="w-2.5 h-2.5 rounded-full"
+                    className="w-2 h-2 rounded-full"
                     style={{ backgroundColor: color, opacity: active ? 1 : 0.35 }}
                   />
                   {r.source.label}
@@ -629,43 +634,43 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
           </div>
         ) : error || shown.length === 0 ? (
           <div className="h-72 flex items-center justify-center text-center px-8">
-            <p className="text-slate-400">{t.dashboard.powerNoData}</p>
+            <p className={`text-sm ${muted}`}>{t.dashboard.powerNoData}</p>
           </div>
         ) : (
           <>
             {/* Peaks */}
             {shown.length === 1 ? (
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div className={`rounded-xl border px-4 py-3 ${L ? "border-black/[0.08] bg-black/[0.03]" : "border-white/[0.08] bg-white/[0.03]"}`}>
-                  <p className="text-xs text-slate-400 mb-0.5">{t.dashboard.powerPeak}</p>
-                  <p className={`text-2xl font-bold tabular-nums ${L ? "text-slate-900" : "text-white"}`}>
-                    ≈ {Math.round(shown[0].peakPower.powerHp)} <span className="text-base font-medium">ch</span>
-                    <span className="text-sm font-normal text-slate-500 ml-2">
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                <div className={`rounded-lg border px-4 py-3 ${hairline} ${panelBg}`}>
+                  <p className={`text-[11px] font-medium uppercase tracking-wider mb-1 ${muted}`}>{t.dashboard.powerPeak}</p>
+                  <p className={`text-xl font-semibold tracking-tight tabular-nums ${ink}`}>
+                    ≈ {Math.round(shown[0].peakPower.powerHp)} <span className="text-sm font-medium">ch</span>
+                    <span className={`text-xs font-normal ${muted} ml-2`}>
                       ({Math.round(shown[0].peakPower.powerKw)} kW) @ {shown[0].peakPower.rpm} tr/min
                     </span>
                   </p>
                 </div>
-                <div className={`rounded-xl border px-4 py-3 ${L ? "border-black/[0.08] bg-black/[0.03]" : "border-white/[0.08] bg-white/[0.03]"}`}>
-                  <p className="text-xs text-slate-400 mb-0.5">{t.dashboard.torquePeak}</p>
-                  <p className={`text-2xl font-bold tabular-nums ${L ? "text-slate-900" : "text-white"}`}>
-                    ≈ {Math.round(shown[0].peakTorque.torqueNm)} <span className="text-base font-medium">Nm</span>
-                    <span className="text-sm font-normal text-slate-500 ml-2">
+                <div className={`rounded-lg border px-4 py-3 ${hairline} ${panelBg}`}>
+                  <p className={`text-[11px] font-medium uppercase tracking-wider mb-1 ${muted}`}>{t.dashboard.torquePeak}</p>
+                  <p className={`text-xl font-semibold tracking-tight tabular-nums ${ink}`}>
+                    ≈ {Math.round(shown[0].peakTorque.torqueNm)} <span className="text-sm font-medium">Nm</span>
+                    <span className={`text-xs font-normal ${muted} ml-2`}>
                       @ {shown[0].peakTorque.rpm} tr/min
                     </span>
                   </p>
                 </div>
               </div>
             ) : (
-              <div ref={summaryRef} className={`flex flex-nowrap items-center justify-between gap-x-4 overflow-x-auto rounded-xl border px-4 py-2.5 mb-4 ${L ? "border-black/[0.08] bg-black/[0.03]" : "border-white/[0.08] bg-white/[0.03]"}`}>
+              <div ref={summaryRef} className={`flex flex-nowrap items-center justify-between gap-x-4 overflow-x-auto rounded-lg border px-4 py-2.5 mb-4 ${hairline} ${panelBg}`}>
                 {shown.map((r) => (
                   <div key={r.source.id} className="flex items-center gap-2 text-xs whitespace-nowrap">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: colorOf(r.source.id) }} />
-                    <span className={`font-medium ${L ? "text-slate-700" : "text-slate-300"}`}>
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: colorOf(r.source.id) }} />
+                    <span className={`font-medium ${muted}`}>
                       {r.source.label}
                     </span>
-                    <span className={`tabular-nums font-bold ${L ? "text-slate-900" : "text-white"}`}>
+                    <span className={`tabular-nums font-semibold ${ink}`}>
                       ≈ {Math.round(r.peakPower.powerHp)} ch
-                      <span className="font-normal text-slate-500">@{r.peakPower.rpm}</span>
+                      <span className={`font-normal ${muted}`}>@{r.peakPower.rpm}</span>
                       {" · "}{Math.round(r.peakTorque.torqueNm)} Nm
                     </span>
                   </div>
@@ -674,42 +679,42 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
             )}
 
             {/* Curve */}
-            <div className={`h-80 rounded-xl border pt-3 pr-2 ${L ? "border-black/[0.06] bg-white/40" : "border-white/[0.06] bg-black/20"}`}>
+            <div className={`h-80 rounded-lg border pt-3 pr-2 ${hairline} ${L ? "bg-white/50" : "bg-black/20"}`}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: 0 }}>
-                  <CartesianGrid stroke={L ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.06)"} strokeDasharray="3 3" />
+                  <CartesianGrid stroke={L ? "rgba(15,23,42,0.07)" : "rgba(255,255,255,0.06)"} strokeDasharray="3 3" />
                   <XAxis
                     dataKey="rpm"
                     type="number"
                     domain={["dataMin", "dataMax"]}
-                    tick={{ fill: "#94a3b8", fontSize: 11 }}
-                    stroke="rgba(255,255,255,0.15)"
+                    tick={{ fill: L ? "#6b7280" : "#98a0ae", fontSize: 11 }}
+                    stroke={L ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.10)"}
                     tickCount={8}
                   />
                   <YAxis
                     yAxisId="hp"
-                    tick={{ fill: L ? "#b91c1c" : "#f87171", fontSize: 11 }}
-                    stroke="rgba(255,255,255,0.15)"
+                    tick={{ fill: L ? "#d63626" : "#f06a5a", fontSize: 11 }}
+                    stroke={L ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.10)"}
                     width={40}
                   />
                   <YAxis
                     yAxisId="nm"
                     orientation="right"
-                    tick={{ fill: L ? "#1d4ed8" : "#60a5fa", fontSize: 11 }}
-                    stroke="rgba(255,255,255,0.15)"
+                    tick={{ fill: L ? "#4b5563" : "#98a0ae", fontSize: 11 }}
+                    stroke={L ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.10)"}
                     width={40}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: L ? "rgba(255,255,255,0.97)" : "rgba(22,25,34,0.97)",
-                      border: L ? "1px solid rgba(0,0,0,0.12)" : "1px solid rgba(255,255,255,0.1)",
+                      backgroundColor: L ? "rgba(255,255,255,0.97)" : "rgba(20,22,27,0.97)",
+                      border: L ? "1px solid rgba(15,23,42,0.12)" : "1px solid rgba(255,255,255,0.10)",
                       borderRadius: 8,
-                      color: L ? "#0f172a" : "#fff",
+                      color: L ? "#111827" : "#f1f3f5",
                       fontSize: 12,
                     }}
                     labelFormatter={(rpm) => `${rpm} tr/min`}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12, color: L ? "#475569" : "#94a3b8" }} />
+                  <Legend wrapperStyle={{ fontSize: 12, color: L ? "#4b5563" : "#98a0ae" }} />
                   {shown.map((r) => (
                     <Line
                       key={`hp-${r.source.id}`}
@@ -718,7 +723,7 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
                       dataKey={`hp_${r.source.id}`}
                       name={shown.length > 1 ? `${r.source.label.replace("Codeblock ", "CB")} (ch)` : "ch"}
                       stroke={colorOf(r.source.id)}
-                      strokeWidth={2.5}
+                      strokeWidth={2}
                       dot={false}
                       connectNulls
                       activeDot={{ r: 4 }}
@@ -743,18 +748,18 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
               </ResponsiveContainer>
             </div>
 
-            {/* Fichier déplafonné sans données de boost : l'estimation ne peut
+            {/* Fichier d'écrêtage sans données de boost : l'estimation ne peut
                 refléter que ce que le fichier demande */}
             {unrealistic && (
-              <div className={`mt-3 px-3 py-2 rounded-lg border ${L ? "border-amber-600/40 bg-amber-500/15" : "border-amber-500/30 bg-amber-500/10"}`}>
-                <p className={`text-[12px] leading-relaxed ${L ? "text-amber-700" : "text-amber-400"}`}>
+              <div className={`mt-3 px-3.5 py-2.5 rounded-md border ${L ? "border-[#e03e2d]/25 bg-[#e03e2d]/[0.05]" : "border-[#e03e2d]/30 bg-[#e03e2d]/[0.08]"}`}>
+                <p className={`text-xs leading-relaxed ${L ? "text-[#b82c1e]" : "text-[#f06a5a]"}`}>
                   ⚠ {t.dashboard.powerUnrealistic.replace("{iq}", String(Math.round(unrealistic.peakPower.fuel)))}
                 </p>
               </div>
             )}
 
             {/* Disclaimer */}
-            <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
+            <p className={`text-[11px] mt-3 leading-relaxed ${muted}`}>
               {t.dashboard.powerDisclaimer}
             </p>
           </>
@@ -770,86 +775,81 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
           onClick={(e) => e.stopPropagation()}
         >
           <div
-            className="w-full max-w-md mx-4 border rounded-lg p-5"
+            className="w-full max-w-md mx-4 border rounded-lg overflow-hidden"
             style={{ ...(L ? MODAL_GLASS_LIGHT : MODAL_GLASS), animation: "modalExpand 0.15s ease-out forwards" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-2.5 mb-4">
-              <FileDown className={`w-5 h-5 ${L ? "text-blue-700" : "text-blue-400"}`} />
-              <h3 className={`text-base font-semibold ${L ? "text-slate-900" : "text-white"}`}>
+            <div className={`flex items-center gap-3 px-5 py-4 border-b ${hairline}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${L ? "border-black/10 bg-black/[0.04] text-[#374151]" : "border-white/10 bg-white/[0.05] text-[#c9ced6]"}`}>
+                <FileDown className="h-4 w-4" />
+              </div>
+              <h3 className={`text-base font-semibold leading-6 tracking-tight ${ink}`}>
                 {t.dashboard.powerExportPdf}
               </h3>
             </div>
 
-            <label className="block text-xs text-slate-400 mb-1.5">
-              {t.dashboard.pdfDialogProject}
-            </label>
-            <input
-              type="text"
-              value={pdfProject}
-              onChange={(e) => setPdfProject(e.target.value)}
-              className={`w-full px-3 py-2 rounded-lg border text-sm outline-none transition-colors mb-4 ${
-                L
-                  ? "bg-black/[0.04] border-black/10 text-slate-900 focus:border-blue-600/50"
-                  : "bg-white/[0.05] border-white/10 text-white focus:border-blue-500/50"
-              }`}
-            />
+            <div className="px-5 py-4">
+              <label className={`block text-xs font-medium mb-1.5 ${muted}`}>
+                {t.dashboard.pdfDialogProject}
+              </label>
+              <input
+                type="text"
+                value={pdfProject}
+                onChange={(e) => setPdfProject(e.target.value)}
+                className={`${inputCls} mb-4`}
+              />
 
-            <label className="block text-xs text-slate-400 mb-1.5">
-              {t.dashboard.pdfDialogCurves}
-            </label>
-            <div className="space-y-2 mb-5">
-              {shown.map((r) => (
-                <div key={r.source.id} className="flex items-center gap-2.5">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: colorOf(r.source.id) }}
-                  />
-                  <input
-                    type="text"
-                    value={pdfNames[r.source.id] ?? r.source.label}
-                    onChange={(e) =>
-                      setPdfNames((prev) => ({ ...prev, [r.source.id]: e.target.value }))
-                    }
-                    className={`flex-1 px-3 py-1.5 rounded-lg border text-sm outline-none transition-colors ${
-                      L
-                        ? "bg-black/[0.04] border-black/10 text-slate-900 focus:border-blue-600/50"
-                        : "bg-white/[0.05] border-white/10 text-white focus:border-blue-500/50"
+              <label className={`block text-xs font-medium mb-1.5 ${muted}`}>
+                {t.dashboard.pdfDialogCurves}
+              </label>
+              <div className="space-y-2 mb-5">
+                {shown.map((r) => (
+                  <div key={r.source.id} className="flex items-center gap-2.5">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: colorOf(r.source.id) }}
+                    />
+                    <input
+                      type="text"
+                      value={pdfNames[r.source.id] ?? r.source.label}
+                      onChange={(e) =>
+                        setPdfNames((prev) => ({ ...prev, [r.source.id]: e.target.value }))
+                      }
+                      className={`${inputCls} flex-1`}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <label className={`block text-xs font-medium mb-1.5 ${muted}`}>
+                {t.dashboard.pdfThemeLabel}
+              </label>
+              <div className={`grid grid-cols-2 gap-1 p-0.5 rounded-md border mb-5 ${hairline}`}>
+                {(["dark", "light"] as const).map((th) => (
+                  <button
+                    key={th}
+                    onClick={() => setPdfTheme(th)}
+                    aria-pressed={pdfTheme === th}
+                    className={`h-7 rounded-[5px] text-xs font-medium transition-colors ${
+                      pdfTheme === th
+                        ? L
+                          ? "bg-[#111827] text-white"
+                          : "bg-[#e03e2d] text-white"
+                        : `${muted} hover:opacity-80`
                     }`}
-                  />
-                </div>
-              ))}
+                  >
+                    {th === "dark" ? t.dashboard.pdfThemeDark : t.dashboard.pdfThemeLight}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <label className="block text-xs text-slate-400 mb-1.5">
-              {t.dashboard.pdfThemeLabel}
-            </label>
-            <div className="flex gap-2 mb-5">
-              {(["dark", "light"] as const).map((th) => (
-                <button
-                  key={th}
-                  onClick={() => setPdfTheme(th)}
-                  className={`flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                    pdfTheme === th
-                      ? L
-                        ? "border-blue-600/40 bg-blue-600/10 text-blue-700"
-                        : "border-blue-500/40 bg-blue-500/10 text-blue-300"
-                      : L
-                        ? "border-black/10 text-slate-500 hover:border-black/20"
-                        : "border-white/10 text-slate-400 hover:border-white/20"
-                  }`}
-                >
-                  {th === "dark" ? t.dashboard.pdfThemeDark : t.dashboard.pdfThemeLight}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex justify-end gap-2">
+            <div className={`flex justify-end gap-2 px-5 py-3.5 border-t ${hairline}`}>
               <button
                 onClick={() => setExportOpen(false)}
                 disabled={exporting}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  L ? "text-slate-600 hover:bg-black/5" : "text-slate-300 hover:bg-white/5"
+                className={`h-8 px-3 rounded-md text-xs font-medium transition-colors ${
+                  L ? "text-[#4b5563] hover:bg-black/[0.04]" : "text-[#c9ced6] hover:bg-white/[0.05]"
                 }`}
               >
                 {t.dashboard.cancel}
@@ -857,13 +857,9 @@ export function PowerEstimateModal({ file, onClose, live, embedded = false, onMi
               <button
                 onClick={handleExportPdf}
                 disabled={exporting}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
-                  L
-                    ? "border-blue-600/30 bg-blue-600/10 text-blue-700 hover:bg-blue-600/20"
-                    : "border-blue-500/30 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20"
-                } ${exporting ? "opacity-60 cursor-wait" : ""}`}
+                className={`${accentBtn} ${exporting ? "opacity-60 cursor-wait" : ""}`}
               >
-                <FileDown className="w-4 h-4" />
+                <FileDown className="w-3.5 h-3.5" />
                 {t.dashboard.powerExportPdf}
               </button>
             </div>

@@ -149,24 +149,23 @@ export function EditorToolbar({
     }
   };
 
-  // Glassmorphism tokens — translucent toolbar; OLED stays near-black opaque
   const getToolbarBg = () => {
     switch (theme) {
       case 'light':
-        return 'rgba(255,255,255,0.6)';
+        return '#ffffff';
       case 'oled':
-        return 'rgba(0,0,0,0.8)';
+        return '#000000';
       default:
-        return 'rgba(10,11,15,0.55)';
+        return '#101216';
     }
   };
 
   const getBorderColor = () => {
     switch (theme) {
       case 'light':
-        return 'rgba(15,20,35,0.1)';
+        return 'rgba(15,23,42,0.10)';
       case 'oled':
-        return 'rgba(255,255,255,0.06)';
+        return 'rgba(255,255,255,0.08)';
       default:
         return 'rgba(255,255,255,0.08)';
     }
@@ -175,20 +174,26 @@ export function EditorToolbar({
   const getButtonBg = () => {
     switch (theme) {
       case 'light':
-        return 'rgba(255,255,255,0.6)';
+        return '#f4f5f7';
       case 'oled':
-        return 'rgba(20,20,23,0.85)';
+        return '#0d0e11';
       default:
-        return 'rgba(22,25,34,0.55)';
+        return '#171a21';
     }
   };
 
   const getTextColor = () => {
-    return theme === 'light' ? '#000000' : 'rgba(255, 255, 255, 0.7)';
+    return theme === 'light' ? '#334155' : '#98a0ae';
+  };
+
+  const getActiveSegmentClass = () => {
+    return theme === 'light'
+      ? 'bg-white text-slate-950 font-medium shadow-sm'
+      : 'bg-white/[0.12] text-white font-medium';
   };
 
   const getButtonHoverClass = () => {
-    return theme === 'light' ? 'hover:bg-black/10' : 'hover:bg-white/10';
+    return theme === 'light' ? 'hover:bg-black/[0.05] hover:text-slate-900' : 'hover:bg-white/[0.06] hover:text-white';
   };
 
   const handleCloseProject = () => {
@@ -219,18 +224,16 @@ export function EditorToolbar({
             à droite de la liste des maps, large de 335 px au minimum, alors que
             les feux s'arrêtent vers 68 px. Les 74 px réservés ne servaient à
             rien et décalaient toutes les pastilles vers la droite sur Mac. */}
-        {/* Groupe unifié : 8b / 16b / Hex / Dec */}
-        <div className="flex items-center rounded-lg px-0.5 sm:px-1 flex-shrink-0" style={{ background: getButtonBg(), border: `1px solid ${getBorderColor()}` }}>
+        {/* Groupe unifié : 8b / 16b / HiLo / Hex / Dec */}
+        <div className="flex items-center rounded-md p-0.5 flex-shrink-0" style={{ background: getButtonBg(), border: `1px solid ${getBorderColor()}` }}>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onHexdumpSizeChange?.("8b")}
-            className={`h-7 px-1.5 sm:px-2 lg:px-3 text-xs ${
-              hexdumpSize === "8b"
-                ? "bg-blue-600/40 text-white-500 hover:bg-blue-400/40"
-                : getButtonHoverClass()
+            className={`h-7 px-2 lg:px-2.5 rounded text-xs transition-colors ${
+              hexdumpSize === "8b" ? getActiveSegmentClass() : getButtonHoverClass()
             }`}
-            style={{ color: hexdumpSize === "8b" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+            style={{ color: hexdumpSize === "8b" ? undefined : getTextColor() }}
           >
             8b
           </Button>
@@ -238,41 +241,32 @@ export function EditorToolbar({
             variant="ghost"
             size="sm"
             onClick={() => onHexdumpSizeChange?.("16b")}
-            className={`h-7 px-1.5 sm:px-2 lg:px-3 text-xs ${
-              hexdumpSize === "16b"
-                ? "bg-blue-600/40 text-white-500 hover:bg-blue-400/40"
-                : getButtonHoverClass()
+            className={`h-7 px-2 lg:px-2.5 rounded text-xs transition-colors ${
+              hexdumpSize === "16b" ? getActiveSegmentClass() : getButtonHoverClass()
             }`}
-            style={{ color: hexdumpSize === "16b" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+            style={{ color: hexdumpSize === "16b" ? undefined : getTextColor() }}
           >
             16b
           </Button>
-          {/* Ordre des octets de la vue 16 bits : HiLo ↔ LoHi (toujours
-              visible dans la pastille, n'agit que sur l'affichage 16b) */}
-          {(
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onHexdumpByteOrderChange?.(hexdumpByteOrder === "hilo" ? "lohi" : "hilo")}
-              title={hexdumpByteOrder === "hilo" ? "High byte first (big-endian) — click for LoHi" : "Low byte first (little-endian) — click for HiLo"}
-              className={`h-7 px-1.5 sm:px-2 lg:px-3 text-xs ${getButtonHoverClass()}`}
-              style={{ color: getTextColor() }}
-            >
-              {hexdumpByteOrder === "hilo" ? "HiLo" : "LoHi"}
-            </Button>
-          )}
-          {/* Séparateur */}
-          <div className="w-px h-5 mx-0.5 sm:mx-1" style={{ background: theme === 'light' ? '#dee2e6' : 'rgba(255, 255, 255, 0.1)' }}></div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onHexdumpByteOrderChange?.(hexdumpByteOrder === "hilo" ? "lohi" : "hilo")}
+            title={hexdumpByteOrder === "hilo" ? "High byte first (big-endian) — click for LoHi" : "Low byte first (little-endian) — click for HiLo"}
+            className={`h-7 px-2 lg:px-2.5 rounded text-xs font-mono transition-colors ${getButtonHoverClass()}`}
+            style={{ color: getTextColor() }}
+          >
+            {hexdumpByteOrder === "hilo" ? "HiLo" : "LoHi"}
+          </Button>
+          <div className="w-px h-4 mx-1" style={{ background: getBorderColor() }}></div>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onHexdumpFormatChange?.("hex")}
-            className={`h-7 px-1.5 sm:px-2 lg:px-3 text-xs ${
-              hexdumpFormat === "hex"
-                ? "bg-red-600/40 text-white-500 hover:bg-red-400/40"
-                : getButtonHoverClass()
+            className={`h-7 px-2 lg:px-2.5 rounded text-xs transition-colors ${
+              hexdumpFormat === "hex" ? getActiveSegmentClass() : getButtonHoverClass()
             }`}
-            style={{ color: hexdumpFormat === "hex" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+            style={{ color: hexdumpFormat === "hex" ? undefined : getTextColor() }}
           >
             Hex
           </Button>
@@ -280,51 +274,39 @@ export function EditorToolbar({
             variant="ghost"
             size="sm"
             onClick={() => onHexdumpFormatChange?.("dec")}
-            className={`h-7 px-1.5 sm:px-2 lg:px-3 text-xs ${
-              hexdumpFormat === "dec"
-                ? "bg-red-600/40 text-white-500 hover:bg-red-400/40"
-                : getButtonHoverClass()
+            className={`h-7 px-2 lg:px-2.5 rounded text-xs transition-colors ${
+              hexdumpFormat === "dec" ? getActiveSegmentClass() : getButtonHoverClass()
             }`}
-            style={{ color: hexdumpFormat === "dec" ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+            style={{ color: hexdumpFormat === "dec" ? undefined : getTextColor() }}
           >
             Dec
           </Button>
         </div>
 
 
-        {/* Ecart souple : large quand la fenetre l'est (position
-            d'origine des pastilles), reduit a l'ecart commun sinon */}
         <div data-tauri-drag-region className="flex-1 min-w-[12px] max-w-[6rem]" />
-        {/* EasyView button */}
-        <div className="flex items-center rounded-lg px-1 flex-shrink-0" style={{ background: getButtonBg(), border: `1px solid ${getBorderColor()}` }}>
+        {/* View mode toggles */}
+        <div className="flex items-center rounded-md p-0.5 flex-shrink-0" style={{ background: getButtonBg(), border: `1px solid ${getBorderColor()}` }}>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onEasyViewModeChange?.(!easyViewMode)}
-            className={`h-7 px-2 sm:px-3 text-xs transition-colors duration-200 ${
-              easyViewMode
-                ? "bg-green-600/40 text-white-500 hover:bg-green-400/40"
-                : "hover:bg-green-600/40 hover:text-white-400"
+            className={`h-7 px-2.5 rounded text-xs transition-colors ${
+              easyViewMode ? getActiveSegmentClass() : getButtonHoverClass()
             }`}
-            style={{ color: easyViewMode ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+            style={{ color: easyViewMode ? undefined : getTextColor() }}
             title={t.toolbar.easyView}
           >
             {t.toolbar.easyView}
           </Button>
-        </div>
-
-        {/* Preview button */}
-        <div className="flex items-center rounded-lg px-1 ml-0.5 sm:ml-1 flex-shrink-0" style={{ background: getButtonBg(), border: `1px solid ${getBorderColor()}` }}>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onPreviewClick?.()}
-            className={`h-7 px-2 sm:px-3 text-xs transition-colors duration-200 ${
-              previewOpen
-                ? "bg-purple-600/40 text-white-500 hover:bg-purple-400/40"
-                : "hover:bg-purple-600/40 hover:text-white-400"
+            className={`h-7 px-2.5 rounded text-xs transition-colors ${
+              previewOpen ? getActiveSegmentClass() : getButtonHoverClass()
             }`}
-            style={{ color: previewOpen ? (theme === 'light' ? '#000000' : undefined) : getTextColor() }}
+            style={{ color: previewOpen ? undefined : getTextColor() }}
             title={t.toolbar.preview}
           >
             {t.toolbar.preview}
@@ -350,15 +332,16 @@ export function EditorToolbar({
 
             {operationMenuPos && (
               <div
-                className="rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 text-[12px] min-w-[110px]"
+                className="rounded-md border p-1 flex flex-col gap-px text-[12px] min-w-[110px]"
                 style={{
                   position: 'fixed',
                   left: operationMenuPos.x,
                   top: operationMenuPos.y,
                   zIndex: 9999,
-                  background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(0, 0, 0, 0.9)',
-                  border: theme === 'light' ? '1px solid rgba(0, 0, 0, 0.15)' : '1px solid rgba(128, 128, 128, 0.5)',
-                  color: theme === 'light' ? '#000000' : '#ffffff',
+                  background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(20, 22, 27, 0.98)',
+                  borderColor: theme === 'light' ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)',
+                  color: theme === 'light' ? '#111827' : '#f1f3f5',
+                  boxShadow: theme === 'light' ? '0 8px 24px rgba(15, 23, 42, 0.12)' : '0 8px 24px rgba(0, 0, 0, 0.45)',
                 }}
               >
                 {(['add', 'fill', 'percent'] as const).map((op) => (
@@ -449,7 +432,7 @@ export function EditorToolbar({
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 w-8 p-0 hover:bg-red-500/20"
+          className="h-8 w-8 p-0 hover:bg-[#e03e2d]/15"
           onClick={handleCloseProject}
           title={t.toolbar.closeProject}
           style={{ color: getTextColor() }}

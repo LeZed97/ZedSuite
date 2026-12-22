@@ -1,7 +1,6 @@
 "use client";
 
 import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 
 export interface Tab {
@@ -71,52 +70,58 @@ export function TabSystem({ tabs, activeTabId, onTabChange, onTabClose, onScroll
   }, [activeTabId]);
 
   return (
-    <div 
+    <div
       ref={containerRef}
-      className={`flex items-end gap-0 px-2 pt-1 ${hasScrollbar ? 'pb-0.5' : ''} overflow-hidden`}
-      style={{ 
-        minWidth: 'max-content',
-        maxHeight: '100%'
+      className={`flex items-stretch gap-0 px-1 overflow-hidden border-b border-white/[0.08] bg-[#0c0d10]`}
+      style={{
+        minWidth: "max-content",
+        maxHeight: "100%",
       }}
     >
-      {tabs.map((tab) => (
-        <div
-          key={tab.id}
-          ref={activeTabId === tab.id ? activeTabRef : null}
-          className={`
-            flex items-center gap-2 px-3 py-2 min-w-[150px] max-w-[220px] cursor-pointer
-            rounded-t-lg transition-all relative flex-shrink-0
-            ${
-              activeTabId === tab.id
-                ? "bg-[#2a2a2a] text-white shadow-lg shadow-black/20 z-20"
-                : "bg-[#1a1a1a] text-white/60 hover:bg-[#252525] hover:text-white/80 z-0"
-            }
-          `}
-          style={activeTabId === tab.id ? { 
-            marginBottom: '-1px',
-            borderTop: '1px solid rgba(255, 255, 255, 0.2)',
-            borderLeft: '1px solid rgba(255, 255, 255, 0.2)',
-            borderRight: '1px solid rgba(255, 255, 255, 0.2)',
-            borderBottom: 'none'
-          } : {}}
-          onClick={() => onTabChange(tab.id)}
-        >
-          <span className="flex-1 truncate text-xs font-medium">{tab.title}</span>
-          {tab.closeable && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-4 w-4 p-0 hover:bg-white/10 rounded flex-shrink-0"
-              onClick={(e) => {
-                e.stopPropagation();
-                onTabClose(tab.id);
-              }}
-            >
-              <X className="w-3 h-3" />
-            </Button>
-          )}
-        </div>
-      ))}
+      {tabs.map((tab) => {
+        const active = activeTabId === tab.id;
+        return (
+          <div
+            key={tab.id}
+            ref={active ? activeTabRef : null}
+            role="tab"
+            aria-selected={active}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onTabChange(tab.id);
+              }
+            }}
+            className={`flex items-center gap-2 px-3 h-9 min-w-[150px] max-w-[220px] cursor-pointer
+              border-r border-white/[0.06] transition-colors relative flex-shrink-0
+              ${
+                active
+                  ? "bg-[#14161b] text-[#f1f3f5]"
+                  : "bg-transparent text-[#98a0ae] hover:bg-white/[0.03] hover:text-[#d7dce3]"
+              }`}
+            onClick={() => onTabChange(tab.id)}
+          >
+            {active && (
+              <span className="absolute inset-x-0 top-0 h-[2px] bg-[#e03e2d]" aria-hidden="true" />
+            )}
+            <span className="flex-1 truncate text-xs font-medium">{tab.title}</span>
+            {tab.closeable && (
+              <button
+                type="button"
+                aria-label={`Close ${tab.title}`}
+                className="flex h-4 w-4 items-center justify-center rounded-[3px] text-[#98a0ae] transition-colors hover:bg-white/[0.08] hover:text-[#f1f3f5] flex-shrink-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTabClose(tab.id);
+                }}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

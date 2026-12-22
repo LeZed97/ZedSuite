@@ -44,11 +44,6 @@ const categoryIconMap: Record<string, React.ComponentType<{ className?: string }
   other: Cpu,
 };
 
-const categoryColorMap: Record<string, string> = {
-  performance: "from-orange-500 to-red-600",
-  other: "from-purple-500 to-pink-600",
-};
-
 export function SolutionsModal({
   ecuType,
   onClose,
@@ -125,12 +120,11 @@ export function SolutionsModal({
     onClose();
   };
 
-  const getTextColor = () => (theme === "light" ? "#000000" : "#ffffff");
-  const getSecondaryTextColor = () =>
-    theme === "light" ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.6)";
-  const getBgHover = () => (theme === "light" ? "hover:bg-black/5" : "hover:bg-white/5");
-  const getBorderColor = () =>
-    theme === "light" ? "rgba(0, 0, 0, 0.1)" : "rgba(255, 255, 255, 0.1)";
+  const L = theme === "light";
+  const ink = L ? "text-[#111827]" : "text-[#f1f3f5]";
+  const muted = L ? "text-[#4b5563]" : "text-[#98a0ae]";
+  const hairline = L ? "border-black/10" : "border-white/[0.09]";
+  const rowHover = L ? "hover:bg-black/[0.03]" : "hover:bg-white/[0.04]";
 
   return (
     <div
@@ -152,118 +146,106 @@ export function SolutionsModal({
             : "modalExpand 0.2s ease-out forwards",
         }}
       >
-        <button
-          onClick={onClose}
-          className={`absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors ${getBgHover()}`}
-          style={{ color: getSecondaryTextColor() }}
-        >
-          <X className="w-5 h-5" />
-        </button>
-
         <div className="border rounded-lg overflow-hidden" style={getModalGlassStyle(theme)}>
           {/* En-tête */}
-          <div className="p-6 border-b" style={{ borderColor: getBorderColor() }}>
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-600 via-red-500 to-orange-500 flex items-center justify-center">
-                <Cpu className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold" style={{ color: getTextColor() }}>
-                  {tr?.title || "Solutions"}
-                </h2>
-                <p className="text-sm" style={{ color: getSecondaryTextColor() }}>
-                  {ecuConfig ? (
-                    <>
-                      <span className="font-medium" style={{ color: getTextColor() }}>
-                        {ecuConfig.manufacturer} {ecuConfig.ecuType}
-                      </span>
-                      <span className="mx-2">-</span>
-                      <span>
-                        {ecuConfig.solutions.length}{" "}
-                        {tr?.solutionsAvailable || "solutions available"}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      {/* Calculateur sans solution : on rappelle quand même
-                          lequel est chargé, puis le motif */}
-                      {ecuType && (
-                        <>
-                          <span className="font-medium" style={{ color: getTextColor() }}>
-                            {ecuType}
-                          </span>
-                          <span className="mx-2">-</span>
-                        </>
-                      )}
-                      <span>
-                        {tr?.noSolutionsForEcu || "No solution is available for this ECU"}
-                      </span>
-                    </>
-                  )}
-                </p>
-              </div>
+          <div className={`flex items-start gap-3 px-6 py-5 border-b ${hairline}`}>
+            <div
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${
+                L ? "border-black/10 bg-black/[0.04]" : "border-white/10 bg-white/[0.05]"
+              }`}
+            >
+              <Cpu className={`h-4 w-4 ${ink}`} />
             </div>
+            <div className="min-w-0 flex-1">
+              <h2 className={`text-base font-semibold leading-6 tracking-tight ${ink}`}>
+                {tr?.title || "Solutions"}
+              </h2>
+              <p className={`mt-0.5 text-sm tabular-nums ${muted}`}>
+                {ecuConfig ? (
+                  <>
+                    <span className={`font-medium ${ink}`}>
+                      {ecuConfig.manufacturer} {ecuConfig.ecuType}
+                    </span>
+                    <span className="mx-2">·</span>
+                    <span>
+                      {ecuConfig.solutions.length}{" "}
+                      {tr?.solutionsAvailable || "solutions available"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {ecuType && (
+                      <>
+                        <span className={`font-medium ${ink}`}>{ecuType}</span>
+                        <span className="mx-2">·</span>
+                      </>
+                    )}
+                    <span>{tr?.noSolutionsForEcu || "No solution is available for this ECU"}</span>
+                  </>
+                )}
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className={`-mr-1 -mt-1 p-1.5 rounded-md transition-colors ${rowHover} ${
+                L ? "text-[#4b5563] hover:text-[#111827]" : "text-[#98a0ae] hover:text-[#f1f3f5]"
+              }`}
+              aria-label={tr?.close || "Close"}
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
           {/* Liste */}
-          <div className="p-6 overflow-y-auto max-h-[60vh] upload-scroll">
+          <div className="overflow-y-auto max-h-[60vh] upload-scroll">
             {!ecuConfig ? (
-              <div className="text-center py-10">
-                <Cpu className="w-14 h-14 mx-auto mb-4 opacity-30" style={{ color: getTextColor() }} />
-                <p className="text-lg font-medium mb-2" style={{ color: getTextColor() }}>
+              <div className="px-6 py-12 text-center">
+                <Cpu className={`mx-auto mb-3 h-8 w-8 ${muted} opacity-40`} />
+                <p className={`text-sm font-medium mb-1 ${ink}`}>
                   {tr?.noSolutionsForEcu || "No solution is available for this ECU"}
                 </p>
-                <p style={{ color: getSecondaryTextColor() }}>
+                <p className={`text-sm ${muted}`}>
                   {tr?.noSolutionsForEcuDescription ||
                     "Solutions currently cover Bosch EDC15P and EDC15VM."}
                 </p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div>
                 {categories.map((category) => {
                   const solutions = solutionsByCategory[category.id] || [];
                   if (solutions.length === 0) return null;
 
                   const CategoryIcon = categoryIconMap[category.id] || Cpu;
                   const isExpanded = expandedCategories.has(category.id);
-                  const categoryColor = categoryColorMap[category.id] || "from-gray-500 to-gray-600";
 
                   return (
-                    <div
-                      key={category.id}
-                      className="rounded-xl overflow-hidden border"
-                      style={{ borderColor: getBorderColor() }}
-                    >
+                    <div key={category.id} className={`border-b ${hairline} last:border-b-0`}>
                       <button
                         onClick={() => toggleCategory(category.id)}
-                        className={`w-full flex items-center gap-3 p-4 ${getBgHover()} transition-colors`}
+                        className={`w-full flex items-center gap-3 px-6 py-3 text-left ${rowHover} transition-colors`}
+                        aria-expanded={isExpanded}
                       >
-                        <div
-                          className={`w-10 h-10 rounded-lg bg-gradient-to-br ${categoryColor} flex items-center justify-center`}
-                        >
-                          <CategoryIcon className="w-5 h-5 text-white" />
-                        </div>
-                        <div className="flex-1 text-left">
-                          <h3 className="font-semibold" style={{ color: getTextColor() }}>
+                        <CategoryIcon className={`h-4 w-4 shrink-0 ${muted}`} />
+                        <div className="flex-1 min-w-0 flex items-baseline gap-2">
+                          <h3 className={`text-sm font-medium ${ink}`}>
                             {getTranslatedCategory(category.id)}
                           </h3>
-                          <p className="text-xs" style={{ color: getSecondaryTextColor() }}>
+                          <span className={`text-xs tabular-nums ${muted}`}>
                             {solutions.length}{" "}
                             {solutions.length > 1
                               ? tr?.solutionsCount || "solutions"
                               : tr?.solutionCount || "solution"}
-                          </p>
+                          </span>
                         </div>
                         <ChevronRight
-                          className={`w-5 h-5 transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`}
-                          style={{ color: getSecondaryTextColor() }}
+                          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${muted} ${
+                            isExpanded ? "rotate-90" : ""
+                          }`}
                         />
                       </button>
 
-                      <div
-                        className={`overflow-hidden transition-all duration-300 ${isExpanded ? "max-h-[1000px]" : "max-h-0"}`}
-                      >
-                        <div className="p-2 grid gap-2">
+                      {isExpanded && (
+                        <div className={`border-t ${hairline}`}>
                           {solutions.map((solution) => {
                             const SolutionIcon = iconMap[solution.icon] || Shield;
                             const isSelected = selectedSolutions.has(solution.id);
@@ -278,72 +260,65 @@ export function SolutionsModal({
                                 key={solution.id}
                                 onClick={() => !isDisabled && toggleSolution(solution.id)}
                                 disabled={isDisabled}
-                                className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
+                                aria-pressed={isSelected}
+                                className={`w-full flex items-center gap-3 px-6 py-3 text-left border-b last:border-b-0 ${hairline} transition-colors ${
                                   isDisabled
-                                    ? "opacity-60 cursor-not-allowed"
+                                    ? "opacity-55 cursor-not-allowed"
                                     : isSelected
-                                      ? "bg-gradient-to-r from-red-500/20 to-orange-500/20 border-red-500/50"
-                                      : `${getBgHover()} border-transparent`
+                                      ? L
+                                        ? "bg-[#e03e2d]/[0.07]"
+                                        : "bg-[#e03e2d]/[0.12]"
+                                      : rowHover
                                 }`}
-                                style={{
-                                  borderColor:
-                                    isSelected && !isDisabled ? undefined : getBorderColor(),
-                                }}
                               >
-                                <div
-                                  className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                                    isDisabled
-                                      ? "bg-gradient-to-br from-slate-500 to-slate-600"
-                                      : isSelected
-                                        ? "bg-gradient-to-br from-red-500 to-orange-500"
-                                        : "bg-gradient-to-br from-slate-600 to-slate-700"
+                                <SolutionIcon
+                                  className={`h-4 w-4 shrink-0 ${
+                                    isSelected && !isDisabled ? "text-[#e03e2d]" : muted
                                   }`}
-                                >
-                                  <SolutionIcon className="w-5 h-5 text-white" />
-                                </div>
-                                <div className="flex-1 text-left">
-                                  <h4 className="font-medium" style={{ color: getTextColor() }}>
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <div className={`text-sm font-medium ${ink}`}>
                                     {getTranslatedSolution(solution).name}
-                                  </h4>
-                                  <p
-                                    className="text-xs line-clamp-1"
-                                    style={{ color: getSecondaryTextColor() }}
-                                  >
+                                  </div>
+                                  <p className={`text-xs truncate ${muted}`}>
                                     {getTranslatedSolution(solution).description}
                                   </p>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-3 shrink-0">
                                   {isUsed ? (
                                     <span
-                                      className="flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-blue-500/20 text-blue-400"
+                                      className={`text-[11px] tabular-nums ${muted}`}
                                       title={usedOnVersion}
                                     >
-                                      <Check className="w-3 h-3" />
                                       {usedOnVersion}
                                     </span>
                                   ) : isAlreadyActive ? (
-                                    <span className="flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-400">
-                                      <Check className="w-3 h-3" />
+                                    <span
+                                      className={`flex items-center gap-1 text-[11px] ${muted}`}
+                                    >
+                                      <Check className="h-3 w-3" />
                                       {tr?.alreadyActive || "Already active"}
                                     </span>
                                   ) : null}
                                   {!isDisabled && (
-                                    <div
-                                      className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
+                                    <span
+                                      className={`flex h-4 w-4 items-center justify-center rounded-[4px] border transition-colors ${
                                         isSelected
-                                          ? "bg-red-500 border-red-500"
-                                          : "border-slate-500"
+                                          ? "border-[#e03e2d] bg-[#e03e2d]"
+                                          : L
+                                            ? "border-black/25"
+                                            : "border-white/25"
                                       }`}
                                     >
-                                      {isSelected && <Check className="w-4 h-4 text-white" />}
-                                    </div>
+                                      {isSelected && <Check className="h-3 w-3 text-white" />}
+                                    </span>
                                   )}
                                 </div>
                               </button>
                             );
                           })}
                         </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })}
@@ -354,10 +329,9 @@ export function SolutionsModal({
           {/* Pied */}
           {ecuConfig && (
             <div
-              className="p-4 border-t flex items-center justify-between"
-              style={{ borderColor: getBorderColor() }}
+              className={`px-6 py-4 border-t flex items-center justify-between gap-4 ${hairline}`}
             >
-              <span className="text-sm" style={{ color: getSecondaryTextColor() }}>
+              <span className={`text-xs tabular-nums ${muted}`}>
                 {selectedSolutions.size}{" "}
                 {selectedSolutions.size !== 1
                   ? tr?.solutionsCount || "solutions"
@@ -367,7 +341,8 @@ export function SolutionsModal({
               <Button
                 onClick={handleApply}
                 disabled={selectedSolutions.size === 0}
-                className="px-6 bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white disabled:opacity-50"
+                size="sm"
+                className="h-8 px-4 text-white bg-[#e03e2d] hover:bg-[#c93324] disabled:opacity-40"
               >
                 {tr?.applySolutions || "Apply Solutions"}
               </Button>

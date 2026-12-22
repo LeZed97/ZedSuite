@@ -27,13 +27,19 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import type { FileRecord, MapEdit, Version } from "@/lib/types";
 
+function hasTauri(): boolean {
+  return typeof window !== "undefined" && Boolean((window as any).__TAURI_INTERNALS__);
+}
+
 /** Open a project's folder in the Windows Explorer. */
 export async function openProjectDir(fileId: string): Promise<void> {
+  if (!hasTauri()) return;
   return invoke("open_project_dir", { fileId });
 }
 
 /** Total size in bytes of the projects folder (every project and version). */
 export async function projectsDirSize(): Promise<number> {
+  if (!hasTauri()) return 0;
   return invoke<number>("projects_dir_size");
 }
 
@@ -124,6 +130,7 @@ const versionsFileKey = (fileId: string) => `${fileId}/versions.json`;
 // ── Files (projects) ──────────────────────────────────────────────
 
 export async function listFiles(): Promise<FileRecord[]> {
+  if (!hasTauri()) return [];
   await ensureProjectsDir();
   const entries = await readDir(PROJECTS_DIR, BASE);
   const files: FileRecord[] = [];

@@ -223,98 +223,41 @@ const getCacheKey = (address: number, projectName?: string, fileName?: string): 
 // Fonction pour calculer la couleur du dégradé en fonction de la valeur
 // Utilise le même dégradé que la vue 3D : bleu -> vert -> jaune -> orange -> rouge
 const getValueColor = (value: number, min: number, max: number, theme: "default" | "light" | "oled" = "default"): string => {
-  // Normaliser la valeur entre 0 et 1 (si map à plat, utiliser 1 pour obtenir le rouge)
-  const normalized = max === min ? 1 : (value - min) / (max - min);
-
-  // Dégradé de couleurs : bleu (0) -> vert (0.25) -> jaune (0.5) -> orange (0.75) -> rouge (1)
-  const colorStops = [
-    { pos: 0, color: [0, 55, 240] },      // Bleu
-    { pos: 0.25, color: [0, 185, 0] },   // Vert
-    { pos: 0.5, color: [200, 165, 0] },   // Jaune
-    { pos: 0.75, color: [200, 120, 0] },  // Orange
-    { pos: 1, color: [250, 0, 0] }        // Rouge
+  // Palette séquentielle lisible pour daltoniens : bleu nuit -> acier -> sable -> ambre.
+  // Aucune teinte rouge/verte pure : le contraste reste porté par la luminance.
+  const normalized = max === min ? 0.5 : Math.min(1, Math.max(0, (value - min) / (max - min)));
+  const darkStops = [
+    { pos: 0, color: [34, 48, 86] },
+    { pos: 0.25, color: [54, 84, 134] },
+    { pos: 0.5, color: [104, 138, 184] },
+    { pos: 0.72, color: [186, 184, 156] },
+    { pos: 0.88, color: [214, 184, 108] },
+    { pos: 1, color: [196, 139, 63] },
   ];
-
-  // Trouver les deux couleurs entre lesquelles interpoler
-  let lowerStop = colorStops[0];
-  let upperStop = colorStops[colorStops.length - 1];
-
-  for (let i = 0; i < colorStops.length - 1; i++) {
-    if (normalized >= colorStops[i].pos && normalized <= colorStops[i + 1].pos) {
-      lowerStop = colorStops[i];
-      upperStop = colorStops[i + 1];
+  const lightStops = [
+    { pos: 0, color: [214, 224, 240] },
+    { pos: 0.25, color: [166, 190, 224] },
+    { pos: 0.5, color: [116, 150, 200] },
+    { pos: 0.72, color: [226, 214, 176] },
+    { pos: 0.88, color: [232, 190, 110] },
+    { pos: 1, color: [208, 148, 74] },
+  ];
+  const stops = theme === "light" ? lightStops : darkStops;
+  let lower = stops[0];
+  let upper = stops[stops.length - 1];
+  for (let i = 0; i < stops.length - 1; i++) {
+    if (normalized >= stops[i].pos && normalized <= stops[i + 1].pos) {
+      lower = stops[i];
+      upper = stops[i + 1];
       break;
     }
   }
-
-  // Interpoler entre les deux couleurs
-  const localNormalized = (normalized - lowerStop.pos) / (upperStop.pos - lowerStop.pos);
-  const r = Math.round(lowerStop.color[0] + (upperStop.color[0] - lowerStop.color[0]) * localNormalized);
-  const g = Math.round(lowerStop.color[1] + (upperStop.color[1] - lowerStop.color[1]) * localNormalized);
-  const b = Math.round(lowerStop.color[2] + (upperStop.color[2] - lowerStop.color[2]) * localNormalized);
-
-  // Ajuster les couleurs selon le thème
-  let finalR, finalG, finalB;
-
-  if (theme === 'light') {
-    // Pour le thème light : augmenter saturation et luminosité pour des couleurs plus vives
-    // Convertir RGB vers HSL
-    const rNorm = r / 255;
-    const gNorm = g / 255;
-    const bNorm = b / 255;
-    const max = Math.max(rNorm, gNorm, bNorm);
-    const min = Math.min(rNorm, gNorm, bNorm);
-    const delta = max - min;
-
-    let h = 0, s = 0, l = (max + min) / 2;
-
-    if (delta !== 0) {
-      s = l > 0.5 ? delta / (2 - max - min) : delta / (max + min);
-
-      if (max === rNorm) {
-        h = ((gNorm - bNorm) / delta + (gNorm < bNorm ? 6 : 0)) / 6;
-      } else if (max === gNorm) {
-        h = ((bNorm - rNorm) / delta + 2) / 6;
-      } else {
-        h = ((rNorm - gNorm) / delta + 4) / 6;
-      }
-    }
-
-    // Augmenter la saturation de 25% et la luminosité de 10% pour des couleurs plus vives
-    s = Math.min(1, s * 1.25);
-
-    // Pour les tons bleus (h entre 0.5 et 0.7), augmenter davantage la luminosité pour la lisibilité du texte noir
-    if (h >= 0.5 && h <= 0.7) {
-      l = Math.min(0.85, l * 1.35); // Bleus plus clairs
-    } else {
-      l = Math.min(0.75, l * 1.1); // Autres couleurs : limiter la luminosité à 75%
-    }
-
-    // Reconvertir HSL vers RGB
-    const hue2rgb = (p: number, q: number, t: number) => {
-      if (t < 0) t += 1;
-      if (t > 1) t -= 1;
-      if (t < 1/6) return p + (q - p) * 6 * t;
-      if (t < 1/2) return q;
-      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-      return p;
-    };
-
-    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-    const p = 2 * l - q;
-
-    finalR = Math.round(hue2rgb(p, q, h + 1/3) * 255);
-    finalG = Math.round(hue2rgb(p, q, h) * 255);
-    finalB = Math.round(hue2rgb(p, q, h - 1/3) * 255);
-  } else {
-    // Pour les autres thèmes : assombrir légèrement (90% de l'intensité)
-    const darkenFactor = 0.9;
-    finalR = Math.round(r * darkenFactor);
-    finalG = Math.round(g * darkenFactor);
-    finalB = Math.round(b * darkenFactor);
-  }
-
-  return `rgb(${finalR}, ${finalG}, ${finalB})`;
+  const span = upper.pos - lower.pos || 1;
+  const local = (normalized - lower.pos) / span;
+  const r = Math.round(lower.color[0] + (upper.color[0] - lower.color[0]) * local);
+  const g = Math.round(lower.color[1] + (upper.color[1] - lower.color[1]) * local);
+  const b = Math.round(lower.color[2] + (upper.color[2] - lower.color[2]) * local);
+  return `rgb(${r}, ${g}, ${b})`;
 };
 
 // Fonction pour transformer une couleur RGB selon le thème (utilisée pour la colorscale 3D)
@@ -539,14 +482,22 @@ interface MapViewerProps {
   incrementValue?: number;
   incrementIsPercent?: boolean; // incrementValue est un pourcentage de la valeur courante
   incrementDisabled?: boolean; // pastille sur « Remplacer » : +/- et Augmenter/Diminuer inactifs
-  // Command from toolbar to apply modification (add/fill) to selected cells
-  modifyCommand?: { operation: 'add' | 'fill' | 'percent'; value: number; timestamp: number } | null;
+  // Command from toolbar to apply modification (add/fill/percent/set/smooth/interpolate) to selected cells
+  modifyCommand?: { operation: 'add' | 'fill' | 'percent' | 'set' | 'smooth' | 'interpolate'; value: number; timestamp: number } | null;
   // Callback to scroll hexdump to this map's address
   onViewInHexdump?: () => void;
   // Whether this map is the active/focused map (for keyboard shortcuts)
   isActive?: boolean;
   // ECU type for determining endianness (EDC16 uses Big-Endian, EDC15 uses Little-Endian)
   ecuType?: string;
+  /** Rendu intégré dans une zakładka (sans en-tête ni onglets internes). */
+  embedded?: boolean;
+  /** Quelle valeur afficher : originale, modifiée ou différence (Mod - Ori). */
+  valueSource?: "ori" | "mod" | "delta";
+  /** Format d'affichage des valeurs : physique, hexadécimal brut ou décimal brut. */
+  valueFormat?: "physical" | "hex" | "dec";
+  /** Heatmapa w komórkach (domyślnie włączona). */
+  heatmapEnabled?: boolean;
 }
 
 export function MapViewer({
@@ -586,6 +537,10 @@ export function MapViewer({
   onViewInHexdump,
   isActive = false,
   ecuType,
+  embedded = false,
+  valueSource = "mod",
+  valueFormat = "physical",
+  heatmapEnabled = true,
 }: MapViewerProps) {
   // Le parent recrée l'objet displaySettings à chaque rendu : on n'en garde
   // qu'une version stable (même contenu = même objet). Sinon l'extraction et
@@ -781,8 +736,17 @@ const skipAutoSizeRef = useRef<boolean>(false);
   const isSelectorInjector = !mapData.external_source && (mapData.name || "").toLowerCase().includes("selector for injector duration");
 
   // Base display data (before ordering adjustments)
-  // Boost target: no display transpose here; axes handled at read-time
-  let displayMapValues = mapValues;
+  // Boost target: no display transpose here; axes handled at read-time.
+  // Source Ori / Mod / Delta : la matrice reste dans l'espace mapValues
+  // pour que l'édition et les correspondances de cellules ne bougent pas.
+  const originalMatrix = originalValuesRef.current;
+  const sourceValues: number[][] =
+    valueSource === "ori" && originalMatrix.length > 0
+      ? originalMatrix
+      : valueSource === "delta"
+        ? mapValues.map((row, r) => row.map((v, c) => v - (originalMatrix[r]?.[c] ?? v)))
+        : mapValues;
+  let displayMapValues = sourceValues;
   let displayXAxisLabels = xAxisLabels;
   let displayYAxisLabels = yAxisLabels;
   // Track whether the display→mapValues mapping needs row/col mirroring.
@@ -1872,6 +1836,26 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
         return;
       }
 
+      // ── Enter / F2 : édition en ligne de la cellule courante ──
+      if ((e.key === 'Enter' || e.key === 'F2') && keyboardCursorRef.current) {
+        const cur = keyboardCursorRef.current;
+        const displayRow = Math.max(0, Math.min(displayMapValues.length - 1, cur.row));
+        const displayCol = Math.max(0, Math.min((displayMapValues[0]?.length ?? 1) - 1, cur.col));
+        const currentValue = displayMapValues[displayRow]?.[displayCol];
+        if (currentValue !== undefined && valueSource !== 'ori') {
+          e.preventDefault();
+          handlePromptEdit(displayRow, displayCol, currentValue);
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        setContextMenu(null);
+        setSelectedCells(new Set());
+        setSelectedXAxisCells(new Set());
+        setSelectedYAxisCells(new Set());
+        return;
+      }
+
       // ── Ctrl+A : toute la map (la copie emporte alors les axes) ──
       if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
@@ -2065,20 +2049,59 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
     if (selectedCells.size > 0) {
       setMapValues((prevMapValues) => {
         const next = prevMapValues.map(row => [...row]);
-        selectedCells.forEach(cellKey => {
-          const [rowIdx, colIdx] = cellKey.split('-').map(Number);
-          if (next[rowIdx]?.[colIdx] !== undefined) {
-            if (operation === 'add') {
-              next[rowIdx][colIdx] += value;
-            } else if (operation === 'percent') {
-              next[rowIdx][colIdx] *= 1 + value / 100;
-            } else {
-              // fill
-              next[rowIdx][colIdx] = value;
+        if (operation === 'smooth' || operation === 'interpolate') {
+          let minRow = 0xFFFF, maxRow = 0, minCol = 0xFFFF, maxCol = 0;
+          selectedCells.forEach(cellKey => {
+            const [row, col] = cellKey.split('-').map(Number);
+            if (row > maxRow) maxRow = row;
+            if (row < minRow) minRow = row;
+            if (col > maxCol) maxCol = col;
+            if (col < minCol) minCol = col;
+          });
+          const interior = operation === 'interpolate';
+          if (maxRow === minRow && maxCol > minCol) {
+            const left = prevMapValues[minRow]?.[minCol] ?? 0;
+            const right = prevMapValues[minRow]?.[maxCol] ?? 0;
+            const steps = maxCol - minCol;
+            for (let col = minCol; col <= maxCol; col++) {
+              if (interior && (col === minCol || col === maxCol)) continue;
+              const factor = steps > 0 ? (col - minCol) / steps : 0;
+              next[minRow][col] = clampValue(left + (right - left) * factor);
             }
-            next[rowIdx][colIdx] = clampValue(next[rowIdx][colIdx]);
+          } else if (maxCol === minCol && maxRow > minRow) {
+            const top = prevMapValues[minRow]?.[maxCol] ?? 0;
+            const bottom = prevMapValues[maxRow]?.[maxCol] ?? 0;
+            const steps = maxRow - minRow;
+            for (let row = minRow; row <= maxRow; row++) {
+              if (interior && (row === minRow || row === maxRow)) continue;
+              const factor = steps > 0 ? (row - minRow) / steps : 0;
+              next[row][maxCol] = clampValue(top + (bottom - top) * factor);
+            }
+          } else {
+            for (let r = minRow + 1; r < maxRow; r++) {
+              for (let c = minCol + 1; c < maxCol; c++) {
+                const valueX = ((prevMapValues[r]?.[c - 1] ?? 0) + (prevMapValues[r]?.[c + 1] ?? 0)) / 2;
+                const valueY = ((prevMapValues[r - 1]?.[c] ?? 0) + (prevMapValues[r + 1]?.[c] ?? 0)) / 2;
+                next[r][c] = clampValue(Math.round((valueX + valueY) / 2));
+              }
+            }
           }
-        });
+        } else {
+          selectedCells.forEach(cellKey => {
+            const [rowIdx, colIdx] = cellKey.split('-').map(Number);
+            if (next[rowIdx]?.[colIdx] !== undefined) {
+              if (operation === 'add') {
+                next[rowIdx][colIdx] += value;
+              } else if (operation === 'percent') {
+                next[rowIdx][colIdx] *= 1 + value / 100;
+              } else {
+                // fill / set
+                next[rowIdx][colIdx] = value;
+              }
+              next[rowIdx][colIdx] = clampValue(next[rowIdx][colIdx]);
+            }
+          });
+        }
         setChangedCells((prevChangedCells) => {
           const nextChanged = { ...prevChangedCells };
           selectedCells.forEach(cellKey => {
@@ -3767,6 +3790,19 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
       ? Math.min(6, Math.trunc(displaySettings.map.precision))
       : defaultCellDecimals;
 
+  const formatCellValue = (value: number): string => {
+    if (valueFormat === "hex") {
+      const rounded = Math.round(value);
+      return (rounded < 0 ? "-" : "") + Math.abs(rounded).toString(16).toUpperCase();
+    }
+    if (valueFormat === "dec") return Math.round(value).toString();
+    if (valueSource === "delta") {
+      const formatted = value.toFixed(cellDecimals);
+      return value > 0 ? `+${formatted}` : formatted;
+    }
+    return value.toFixed(cellDecimals);
+  };
+
   // Format a user-entered axis label so it matches the surrounding labels
   // (e.g. "55" -> "55.00" when other labels are "10.00", "15.00", ...).
   // Falls back to the raw input if it's not a number.
@@ -3943,11 +3979,12 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               [1, theme === 'light' ? 'rgb(100, 100, 100)' : 'rgb(140, 140, 140)']
             ]
           : [
-              [0, transformColorForTheme(0, 55, 240, theme)],      // Bleu - identique au tableau
-              [0.25, transformColorForTheme(0, 185, 0, theme)],    // Vert - identique au tableau
-              [0.5, transformColorForTheme(200, 165, 0, theme)],   // Jaune - identique au tableau
-              [0.75, transformColorForTheme(220, 120, 0, theme)],  // Orange - identique au tableau
-              [1, transformColorForTheme(250, 0, 0, theme)]        // Rouge - identique au tableau
+              [0, '#223056'],
+              [0.25, '#365486'],
+              [0.5, '#688ab8'],
+              [0.72, '#bab89c'],
+              [0.88, '#d6b86c'],
+              [1, '#c48b3f'],
             ],
         hovertemplate: `%{text}<br>Value: %{z:.2f}<extra></extra>`,
         showscale: false,
@@ -4081,12 +4118,13 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
     return (
       <div className="flex flex-col h-full bg-transparent relative">
         {/* Poignée de redimensionnement custom (coin bas-droit) */}
-        <div
+        {!embedded && (<div
           className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize z-30"
-          style={{ background: 'linear-gradient(135deg, transparent 55%, rgba(128, 128, 128, 0.55) 55%)' }}
+          style={{ background: theme === 'light' ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.35)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)', opacity: 0.6 }}
           onMouseDown={handleResizeHandleMouseDown}
           title="Redimensionner"
-        />
+        />)}
+{!embedded && (<>
           {/* Map Title Bar - Largeur du contenu uniquement */}
       <div
         className="w-full px-4 py-0.5 pl-[10px] relative cursor-move select-none"
@@ -4115,7 +4153,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
           </span>
           {onToggleInvertDisplay && (
             <button
-              className={`h-6 w-6 p-0 flex items-center justify-center rounded flex-shrink-0 transition-all ${invertButtonActive ? 'bg-gradient-to-r from-red-600/50 via-red-500/50 to-orange-500/50 text-white border border-red-500/40 shadow-sm shadow-red-500/30' : 'hover:bg-white/10'}`}
+              className={`h-6 w-6 p-0 flex items-center justify-center rounded-md flex-shrink-0 transition-colors ${invertButtonActive ? 'bg-[#4c8dff] text-white' : (theme === 'light' ? 'hover:bg-black/[0.06]' : 'hover:bg-white/[0.08]')}`}
               style={!invertButtonActive ? { color: theme === 'light' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.55)' } : undefined}
               onClick={handleToggleInvert}
               onMouseDown={(e) => e.stopPropagation()}
@@ -4132,7 +4170,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 w-6 p-0 flex items-center justify-center hover:bg-red-600/20 hover:text-red-400 absolute right-3 top-1/2 -translate-y-1/2"
+            className="h-6 w-6 p-0 flex items-center justify-center rounded-md hover:bg-[#4c8dff]/15 absolute right-3 top-1/2 -translate-y-1/2"
             style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)' }}
             onClick={handleClose}
             onMouseDown={(e) => e.stopPropagation()}
@@ -4150,20 +4188,19 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               position: 'fixed',
               left: headerContextMenu.x,
               top: headerContextMenu.y,
-              background: 'rgba(22, 25, 34, 0.92)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              backdropFilter: 'blur(18px) saturate(140%)',
-              WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-              color: '#ffffff',
+              background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(20, 22, 27, 0.98)',
+              border: `1px solid ${theme === 'light' ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)'}`,
+              color: theme === 'light' ? '#111827' : '#f1f3f5',
+              boxShadow: theme === 'light' ? '0 8px 24px rgba(15, 23, 42, 0.12)' : '0 8px 24px rgba(0, 0, 0, 0.45)',
               zIndex: 9999,
             }}
-            className="rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 text-[12px] min-w-[160px]"
+            className="rounded-md p-1 flex flex-col gap-px text-xs min-w-[160px]"
             onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
           >
             {onViewInHexdump && (
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors flex items-center gap-2"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors flex items-center gap-2 ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                 onClick={() => {
                   onViewInHexdump();
                   setHeaderContextMenu(null);
@@ -4177,7 +4214,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
             )}
             {onOpenProperties && (
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors flex items-center gap-2"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors flex items-center gap-2 ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                 onClick={() => {
                   onOpenProperties();
                   setHeaderContextMenu(null);
@@ -4192,7 +4229,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
             )}
             {onClose && (
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-red-600/20 hover:text-red-400 transition-colors flex items-center gap-2"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors flex items-center gap-2 ${theme === 'light' ? 'text-[#1d4ed8] hover:bg-[#4c8dff]/10' : 'text-[#7fb0ff] hover:bg-[#4c8dff]/15'}`}
                 onClick={() => {
                   handleClose();
                   setHeaderContextMenu(null);
@@ -4206,6 +4243,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
         )}
       </div>
 
+</>)}
           {/* Content Area */}
           <div className="flex-1 overflow-hidden bg-transparent relative">
             {currentMapAddress !== mapData.address ? (
@@ -4312,6 +4350,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
             </button>
           </div>
 
+{!embedded && (<>
           {/* View Mode Tabs - alignés sur le conteneur principal */}
           <div
             className="absolute bottom-0 left-0 z-30 flex"
@@ -4357,7 +4396,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               disabled={!canShow3D}
               className="px-3.5 py-1 text-[11px] leading-[14px] font-medium transition-colors"
               style={{
-                background: !canShow3D ? (theme === 'light' ? '#e9ecef' : '#1a1a1a') : 'linear-gradient(90deg, #dc2626, #ef4444, #f97316)',
+                background: !canShow3D ? (theme === 'light' ? '#f1f3f5' : '#1a1a1a') : '#4c8dff',
                 color: !canShow3D ? (theme === 'light' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.3)') : '#ffffff',
                 cursor: !canShow3D ? 'not-allowed' : 'pointer'
               }}
@@ -4365,6 +4404,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               3D
             </button>
           </div>
+</>)}
         </div>
       </div>
     );
@@ -4374,12 +4414,13 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
   return (
     <div className="flex flex-col h-full bg-transparent relative">
       {/* Poignée de redimensionnement custom (coin bas-droit) */}
-      <div
+      {!embedded && (<div
         className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize z-30"
-        style={{ background: 'linear-gradient(135deg, transparent 55%, rgba(128, 128, 128, 0.55) 55%)' }}
+        style={{ background: theme === 'light' ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.35)', clipPath: 'polygon(100% 0, 100% 100%, 0 100%)', opacity: 0.6 }}
         onMouseDown={handleResizeHandleMouseDown}
         title="Redimensionner"
-      />
+      />)}
+{!embedded && (<>
       {/* Map Title Bar - Largeur du contenu uniquement */}
       <div
         className="w-full px-4 py-0.5 pl-[10px] relative cursor-move select-none"
@@ -4410,7 +4451,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
           </span>
           {onToggleInvertDisplay && (
             <button
-              className={`h-6 w-6 p-0 flex items-center justify-center rounded flex-shrink-0 transition-all ${invertButtonActive ? 'bg-gradient-to-r from-red-600/50 via-red-500/50 to-orange-500/50 text-white border border-red-500/40 shadow-sm shadow-red-500/30' : 'hover:bg-white/10'}`}
+              className={`h-6 w-6 p-0 flex items-center justify-center rounded-md flex-shrink-0 transition-colors ${invertButtonActive ? 'bg-[#4c8dff] text-white' : (theme === 'light' ? 'hover:bg-black/[0.06]' : 'hover:bg-white/[0.08]')}`}
               style={!invertButtonActive ? { color: theme === 'light' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.55)' } : undefined}
               onClick={handleToggleInvert}
               onMouseDown={(e) => e.stopPropagation()}
@@ -4427,7 +4468,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 w-6 p-0 flex items-center justify-center hover:bg-red-600/20 hover:text-red-400 absolute right-3 top-1/2 -translate-y-1/2"
+            className="h-6 w-6 p-0 flex items-center justify-center rounded-md hover:bg-[#4c8dff]/15 absolute right-3 top-1/2 -translate-y-1/2"
             style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)' }}
             onClick={handleClose}
             onMouseDown={(e) => e.stopPropagation()}
@@ -4438,6 +4479,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
         )}
       </div>
 
+</>)}
       {/* Content Area - Plus proche des axes */}
           <div className="flex-1 overflow-hidden p-0 bg-transparent relative" style={{ containerType: 'inline-size' }}>
         {easyViewMode && (canShow3D || isSingleLineMap) ? (
@@ -4543,7 +4585,15 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                               const mapCoords = toMapCoords(rowIndex, colIndex);
                               const cellKey = getCellKey(mapCoords.row, mapCoords.col);
                               const isSelected = selectedCells.has(cellKey);
-                              const bgColor = isSelected ? getSelectionBg() : (disableTableColors ? 'transparent' : getValueColor(value, minValue, maxValue, theme));
+                              const isChangedCell = changedCells[cellKey] !== undefined;
+                              const showHeat = heatmapEnabled && !disableTableColors && valueSource !== "delta";
+                              const bgColor = isSelected
+                                ? getSelectionBg()
+                                : showHeat
+                                  ? getValueColor(value, minValue, maxValue, theme)
+                                  : valueSource === "delta" && Math.abs(value) > 1e-6
+                                    ? (value > 0 ? 'rgba(217, 164, 65, 0.22)' : 'rgba(76, 141, 255, 0.22)')
+                                    : 'transparent';
                               return (
                                 <td
                                   key={colIndex}
@@ -4553,7 +4603,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                                   onContextMenu={(e) => handleContextMenu(e, rowIndex, colIndex, value)}
                                   className="font-mono text-center cursor-pointer transition-colors"
                                   style={{
-                                    border: `1px solid ${getCellBorderColor()}`,
+                                    border: isChangedCell ? `1px solid ${theme === 'light' ? '#a86a12' : '#d9a441'}` : `1px solid ${getCellBorderColor()}`,
                                     backgroundColor: bgColor,
                                     color: theme === 'light' ? 'black' : 'white',
                                     padding: 'var(--zs-cell-pad, 2px 4px)' as any,
@@ -4567,7 +4617,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                                     height: 'var(--zs-cell-h, 20px)'
                                   }}
                                 >
-                                  {value.toFixed(cellDecimals)}
+                                  {formatCellValue(value)}
                                 </td>
                               );
                             })}
@@ -4585,19 +4635,18 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                       position: "fixed",
                       left: adjustedContextMenuPos?.x ?? contextMenu.x,
                       top: adjustedContextMenuPos?.y ?? contextMenu.y,
-                      background: 'rgba(22, 25, 34, 0.92)',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      backdropFilter: 'blur(18px) saturate(140%)',
-                      WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-                      color: '#ffffff',
+                      background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(20, 22, 27, 0.98)',
+                      border: `1px solid ${theme === 'light' ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)'}`,
+                      color: theme === 'light' ? '#111827' : '#f1f3f5',
+                      boxShadow: theme === 'light' ? '0 8px 24px rgba(15, 23, 42, 0.12)' : '0 8px 24px rgba(0, 0, 0, 0.45)',
                       visibility: adjustedContextMenuPos ? 'visible' : 'hidden'
                     }}
-                    className="z-50 rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 text-[12px] min-w-[160px]"
+                    className="z-50 rounded-md p-1 flex flex-col gap-px text-xs min-w-[160px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {/* Copy */}
                     <button
-                      className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                      className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                       onClick={() => {
                         if (contextMenu.type === 'cell') {
                           const copiedCount = copyCellSelection(selectedXAxisCells.size > 0 || selectedYAxisCells.size > 0);
@@ -4621,7 +4670,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                     </button>
                     {contextMenu.type === 'cell' && (
                       <button
-                        className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                        className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                         onClick={() => {
                           const copiedCount = copyCellSelection(true);
                           if (copiedCount > 0) toast({ title: t.mapViewer.copyWithAxes, description: `${copiedCount} value(s) copied` });
@@ -4634,7 +4683,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
 
                     {/* Paste */}
                     <button
-                      className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                      className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                       onClick={() => {
                         const menuType = contextMenu.type;
                         setContextMenu(null);
@@ -4656,10 +4705,10 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                     {/* Smooth Selection - cells only, not axis values */}
                     {contextMenu.type === 'cell' && (
                       <>
-                    <div className="border-t border-gray-600 my-1" />
+                    <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
                     <button
-                      className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                      className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                       onClick={() => {
                         if (contextMenu.type === 'cell' && selectedCells.size > 2) {
                           let minRow = 0xFFFF, maxRow = 0, minCol = 0xFFFF, maxCol = 0;
@@ -4715,12 +4764,12 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                       </>
                     )}
 
-                    <div className="border-t border-gray-600 my-1" />
+                    <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
                     {/* Increase */}
                     <button
                       disabled={incrementDisabled}
-                      className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white/10'}`}
+                      className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : (theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]')}`}
                       onClick={() => {
                         if (contextMenu.type === 'cell') {
                           selectedCells.forEach(cellKey => {
@@ -4748,7 +4797,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                     {/* Decrease */}
                     <button
                       disabled={incrementDisabled}
-                      className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white/10'}`}
+                      className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : (theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]')}`}
                       onClick={() => {
                         if (contextMenu.type === 'cell') {
                           selectedCells.forEach(cellKey => {
@@ -4773,11 +4822,11 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                       {t.mapViewer.decrease} (-{incrementValue}{incrementUnit})
                     </button>
 
-                    <div className="border-t border-gray-600 my-1" />
+                    <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
                     {/* Change absolute */}
                     <button
-                      className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                      className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                       onClick={() => {
                         const menuType = contextMenu.type;
                         const cellsToUpdate = [...selectedCells];
@@ -4811,7 +4860,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
 
                     {/* Original value */}
                     <button
-                      className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                      className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                       onClick={() => {
                         if (contextMenu.type === 'cell') {
                           selectedCells.forEach(cellKey => {
@@ -4827,11 +4876,11 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                       {t.mapViewer.originalValue}
                     </button>
 
-                    <div className="border-t border-gray-600 my-1" />
+                    <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
                     {/* Apply to similar maps */}
                     <button
-                      className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                      className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                       onClick={() => {
                         if (allMaps && allMaps.length > 0) {
                           setSimilarMapsModal({
@@ -4850,7 +4899,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
 
                     {/* Properties */}
                     <button
-                      className={`px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors ${onOpenProperties ? 'text-white' : 'text-gray-400'}`}
+                      className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'} ${onOpenProperties ? (theme === 'light' ? 'text-[#111827]' : 'text-[#f1f3f5]') : (theme === 'light' ? 'text-[#6b7280]' : 'text-[#98a0ae]')}`}
                       onClick={() => {
                         if (onOpenProperties) {
                           onOpenProperties();
@@ -4978,11 +5027,11 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                         name: mapData.name,
                         line: {
                           width: 3,
-                          color: "#dc2626",
+                          color: "#4c8dff",
                         },
                         marker: {
                           size: 6,
-                          color: "#dc2626",
+                          color: "#4c8dff",
                         },
                         hovertemplate: "X: %{x}<br>Value: %{y:.1f}<extra></extra>",
                       }]}
@@ -5109,7 +5158,15 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                         const mapCoords = toMapCoords(rowIndex, colIndex);
                         const cellKey = getCellKey(mapCoords.row, mapCoords.col);
                         const isSelected = selectedCells.has(cellKey);
-                        const bgColor = isSelected ? getSelectionBg() : (disableTableColors ? 'transparent' : getValueColor(value, minValue, maxValue, theme));
+                        const isChangedCell = changedCells[cellKey] !== undefined;
+                              const showHeat = heatmapEnabled && !disableTableColors && valueSource !== "delta";
+                              const bgColor = isSelected
+                                ? getSelectionBg()
+                                : showHeat
+                                  ? getValueColor(value, minValue, maxValue, theme)
+                                  : valueSource === "delta" && Math.abs(value) > 1e-6
+                                    ? (value > 0 ? 'rgba(217, 164, 65, 0.22)' : 'rgba(76, 141, 255, 0.22)')
+                                    : 'transparent';
 
                         return (
                           <td
@@ -5120,7 +5177,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                             onContextMenu={(e) => handleContextMenu(e, rowIndex, colIndex, value)}
                             className="font-mono text-center cursor-pointer transition-colors"
                             style={{
-                              border: `1px solid ${getCellBorderColor()}`,
+                              border: isChangedCell ? `1px solid ${theme === 'light' ? '#a86a12' : '#d9a441'}` : `1px solid ${getCellBorderColor()}`,
                               backgroundColor: bgColor,
                               color: theme === 'light' ? 'black' : 'white',
                               padding: 'var(--zs-cell-pad, 2px 4px)' as any,
@@ -5134,7 +5191,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                               height: 'var(--zs-cell-h, 20px)'
                             }}
                           >
-                            {value.toFixed(cellDecimals)}
+                            {formatCellValue(value)}
                           </td>
                         );
                       })}
@@ -5151,19 +5208,18 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                 position: "fixed",
                 left: adjustedContextMenuPos?.x ?? contextMenu.x,
                 top: adjustedContextMenuPos?.y ?? contextMenu.y,
-                background: 'rgba(22, 25, 34, 0.92)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                backdropFilter: 'blur(18px) saturate(140%)',
-                WebkitBackdropFilter: 'blur(18px) saturate(140%)',
-                color: '#ffffff',
+                background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(20, 22, 27, 0.98)',
+                border: `1px solid ${theme === 'light' ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)'}`,
+                color: theme === 'light' ? '#111827' : '#f1f3f5',
+                boxShadow: theme === 'light' ? '0 8px 24px rgba(15, 23, 42, 0.12)' : '0 8px 24px rgba(0, 0, 0, 0.45)',
                 visibility: adjustedContextMenuPos ? 'visible' : 'hidden'
               }}
-              className="z-50 rounded-lg shadow-lg p-1.5 flex flex-col gap-0.5 text-[12px] min-w-[160px]"
+              className="z-50 rounded-md p-1 flex flex-col gap-px text-xs min-w-[160px]"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Copy */}
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                 onClick={() => {
                   if (contextMenu.type === 'cell') {
                     const copiedCount = copyCellSelection(selectedXAxisCells.size > 0 || selectedYAxisCells.size > 0);
@@ -5198,7 +5254,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
 
               {/* Paste */}
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                 onClick={() => {
                   const menuType = contextMenu.type;
                   setContextMenu(null);
@@ -5249,10 +5305,10 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               {/* Smooth Selection - cells only, not axis values */}
               {contextMenu.type === 'cell' && (
                 <>
-              <div className="border-t border-gray-600 my-1" />
+              <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                 onClick={() => {
                   if (contextMenu.type === 'cell' && selectedCells.size > 2) {
                     // Récupérer les limites de la sélection
@@ -5324,12 +5380,12 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                 </>
               )}
 
-              <div className="border-t border-gray-600 my-1" />
+              <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
               {/* Value +1 */}
               <button
                 disabled={incrementDisabled}
-                className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white/10'}`}
+                className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : (theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]')}`}
                 onClick={() => {
                   if (contextMenu.type === 'cell') {
                     selectedCells.forEach(cellKey => {
@@ -5359,7 +5415,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               {/* Value -1 */}
               <button
                 disabled={incrementDisabled}
-                className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white/10'}`}
+                className={`px-3 py-1.5 text-left rounded transition-colors ${incrementDisabled ? 'opacity-40 cursor-not-allowed' : (theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]')}`}
                 onClick={() => {
                   if (contextMenu.type === 'cell') {
                     selectedCells.forEach(cellKey => {
@@ -5386,11 +5442,11 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                 {t.mapViewer.decrease} (-{incrementValue}{incrementUnit})
               </button>
 
-              <div className="border-t border-gray-600 my-1" />
+              <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
               {/* Change absolute */}
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                 onClick={() => {
                   const menuType = contextMenu.type;
                   const cellsToUpdate = [...selectedCells];
@@ -5429,7 +5485,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
 
               {/* Original value */}
               <button
-                className="px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors"
+                className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'}`}
                 onClick={() => {
                   if (contextMenu.type === 'cell') {
                     selectedCells.forEach(cellKey => {
@@ -5460,11 +5516,11 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                 {t.mapViewer.originalValue}
               </button>
 
-              <div className="border-t border-gray-600 my-1" />
+              <div className={`border-t my-1 ${theme === 'light' ? 'border-black/[0.08]' : 'border-white/[0.08]'}`} />
 
               {/* Change similar maps */}
               <button
-                className={`px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors ${allMaps ? 'text-white' : 'text-gray-400'}`}
+                className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'} ${allMaps ? (theme === 'light' ? 'text-[#111827]' : 'text-[#f1f3f5]') : (theme === 'light' ? 'text-[#6b7280]' : 'text-[#98a0ae]')}`}
                 onClick={() => {
                   if (allMaps) {
                     setSimilarMapsModal({
@@ -5483,7 +5539,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
 
               {/* Properties */}
               <button
-                className={`px-3 py-1.5 text-left rounded hover:bg-white/10 transition-colors ${onOpenProperties ? 'text-white' : 'text-gray-400'}`}
+                className={`px-2.5 py-1.5 text-left rounded transition-colors ${theme === 'light' ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.08]'} ${onOpenProperties ? (theme === 'light' ? 'text-[#111827]' : 'text-[#f1f3f5]') : (theme === 'light' ? 'text-[#6b7280]' : 'text-[#98a0ae]')}`}
                 onClick={() => {
                   if (onOpenProperties) {
                     onOpenProperties();
@@ -5511,11 +5567,11 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                   name: mapData.name,
                   line: {
                     width: 3,
-                    color: "#dc2626",
+                    color: "#4c8dff",
                   },
                   marker: {
                     size: 6,
-                    color: "#dc2626",
+                    color: "#4c8dff",
                   },
                   hovertemplate: "X: %{x}<br>Value: %{y:.1f}<extra></extra>",
                 }]}
@@ -5548,17 +5604,45 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
             </div>
           ) : (
             <div className="flex items-center justify-center h-full">
-              <div className="text-center p-8 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                <p className="text-yellow-500 text-lg mb-2">ÔÜá´©Å Vue 2D non disponible</p>
-                <p className="text-sm" style={{ color: theme === 'light' ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)' }}>
-                  Cette map ne peut pas ├¬tre affich├®e en vue 2D.
+              <div className={`text-center p-6 border rounded-md ${theme === 'light' ? 'bg-black/[0.02] border-black/[0.09]' : 'bg-white/[0.03] border-white/[0.09]'}`}>
+                <p className={`text-sm font-medium mb-1.5 ${theme === 'light' ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>Vue 2D non disponible</p>
+                <p className={`text-xs leading-relaxed ${theme === 'light' ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>
+                  Cette map ne peut pas être affichée en vue 2D.
                   <br />
-                  La vue 2D n├®cessite une map avec une seule ligne de donn├®es.
+                  La vue 2D nécessite une map avec une seule ligne de données.
                 </p>
               </div>
             </div>
           )
         )}
+
+{!embedded && (<>
+        {heatmapEnabled && !disableTableColors && valueSource !== 'delta' && displayMapValues.length > 0 && (() => {
+          const flat = displayMapValues.flat();
+          const lo = Math.min(...flat);
+          const hi = Math.max(...flat);
+          return (
+            <div
+              className="absolute bottom-2 right-2 z-20 flex items-center gap-2 rounded-[3px] border px-2 py-1 text-[10px]"
+              style={{
+                background: theme === 'light' ? 'rgba(255,255,255,0.92)' : 'rgba(17,20,26,0.92)',
+                borderColor: getCellBorderColor(),
+                color: theme === 'light' ? '#374151' : '#c9ced6',
+              }}
+              title="Heatmapa — paleta bezpieczna dla daltonizmu"
+            >
+              <span className="font-mono tabular-nums">{lo.toFixed(cellDecimals)}</span>
+              <span
+                className="h-2 w-28 rounded-[2px] border"
+                style={{
+                  borderColor: getCellBorderColor(),
+                  background: 'linear-gradient(90deg, #223056, #365486, #688ab8, #bab89c, #d6b86c, #c48b3f)',
+                }}
+              />
+              <span className="font-mono tabular-nums">{hi.toFixed(cellDecimals)}</span>
+            </div>
+          );
+        })()}
 
         {/* View Mode Tabs - Masqués en mode EasyView sauf si 3D/2D non disponibles */}
         {(!easyViewMode || (easyViewMode && !canShow3D && !isSingleLineMap)) && (
@@ -5574,7 +5658,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               className="px-3.5 py-1 text-[11px] leading-[14px] font-medium transition-colors"
               style={{
                 borderRight: `1px solid ${getCellBorderColor()}`,
-                background: viewMode === "text" ? 'linear-gradient(90deg, #dc2626, #ef4444, #f97316)' : getViewButtonBg(),
+                background: viewMode === "text" ? '#4c8dff' : getViewButtonBg(),
                 color: viewMode === "text" ? '#ffffff' : getCellTextColor()
               }}
               onMouseEnter={(e) => {
@@ -5595,7 +5679,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                 background: !isSingleLineMap
                   ? (theme === 'light' ? '#f1f3f5' : '#1a1a1a')
                   : viewMode === "2d"
-                    ? 'linear-gradient(90deg, #dc2626, #ef4444, #f97316)'
+                    ? '#4c8dff'
                     : getViewButtonBg(),
                 color: !isSingleLineMap
                   ? (theme === 'light' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.3)')
@@ -5621,7 +5705,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                 background: !canShow3D
                   ? (theme === 'light' ? '#f1f3f5' : '#1a1a1a')
                   : (viewMode as ViewMode) === "3d"
-                    ? 'linear-gradient(90deg, #dc2626, #ef4444, #f97316)'
+                    ? '#4c8dff'
                     : getViewButtonBg(),
                 color: !canShow3D
                   ? (theme === 'light' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.3)')
@@ -5641,6 +5725,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
             </button>
           </div>
         )}
+</>)}
       </div>
 
       {/* Modal for similar maps - Centered on viewport (workspace area) */}
@@ -5649,6 +5734,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
         const sidebarWidth = 280;
         const centerX = sidebarWidth + (window.innerWidth - sidebarWidth) / 2;
         const centerY = window.innerHeight / 2;
+        const L = theme === 'light';
 
         // Find similar maps (same base name pattern and same dimensions)
         const currentDims = mapData.dimensions?.TwoDimensional;
@@ -5690,53 +5776,50 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
 
         return (
         <div
-          className="fixed z-[9999] rounded-lg shadow-2xl select-none"
+          className="fixed z-[9999] rounded-lg select-none overflow-hidden"
           style={{
             top: centerY,
             left: centerX,
             transform: 'translate(-50%, -50%)',
-            background: 'rgba(22, 25, 34, 0.92)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            backdropFilter: 'blur(18px) saturate(140%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(140%)',
+            background: L ? 'rgba(255, 255, 255, 0.98)' : 'rgba(20, 22, 27, 0.98)',
+            border: `1px solid ${L ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)'}`,
+            boxShadow: L ? '0 16px 40px rgba(15, 23, 42, 0.14)' : '0 20px 50px rgba(0, 0, 0, 0.55)',
             minWidth: '320px',
             maxWidth: '400px',
             maxHeight: '500px',
           }}
         >
           {/* Header */}
-          <div
-            className="px-3 py-2 flex items-center justify-between"
-            style={{ borderBottom: '1px solid rgba(128, 128, 128, 0.3)' }}
-          >
-            <span className="text-[13px] text-white font-medium">{t.mapViewer.similarMaps}</span>
+          <div className={`px-3.5 py-2.5 flex items-center justify-between border-b ${L ? 'border-black/[0.09]' : 'border-white/[0.09]'}`}>
+            <span className={`text-xs font-semibold tracking-tight ${L ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>{t.mapViewer.similarMaps}</span>
             <button
               onClick={() => setSimilarMapsModal(null)}
-              className="p-0.5 rounded hover:bg-white/10 transition-colors text-gray-400 hover:text-white"
+              aria-label="Close"
+              className={`p-1 rounded-md transition-colors ${L ? 'text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]' : 'text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]'}`}
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {/* Content */}
-          <div className="p-3 flex flex-col gap-3">
-            <p className="text-[12px] text-gray-300">
+          <div className="p-3.5 flex flex-col gap-3">
+            <p className={`text-xs leading-relaxed ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`}>
               {t.mapViewer.similarMapsDescription}
             </p>
 
             {/* Copy type selection */}
-            <div className="flex flex-col gap-1">
-              <span className="text-[12px] text-gray-400">{t.mapViewer.copyType}</span>
+            <div className="flex flex-col gap-1.5">
+              <span className={`text-[11px] font-medium uppercase tracking-wider ${L ? 'text-[#6b7280]' : 'text-[#98a0ae]'}`}>{t.mapViewer.copyType}</span>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
                   name="copyType"
                   checked={similarMapsModal.copyType === 'modifications'}
                   onChange={() => setSimilarMapsModal({ ...similarMapsModal, copyType: 'modifications' })}
-                  className="w-4 h-4 accent-red-500"
+                  className="w-4 h-4 accent-[#4c8dff]"
                   disabled={!hasModifications}
                 />
-                <span className={`text-[12px] ${!hasModifications ? 'text-gray-500' : 'text-white'}`}>
+                <span className={`text-xs ${!hasModifications ? (L ? 'text-[#9ca3af]' : 'text-[#6b7280]') : (L ? 'text-[#111827]' : 'text-[#f1f3f5]')}`}>
                   {t.mapViewer.modificationsOnly} {!hasModifications && t.mapViewer.noModifications}
                 </span>
               </label>
@@ -5746,21 +5829,21 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                   name="copyType"
                   checked={similarMapsModal.copyType === 'all'}
                   onChange={() => setSimilarMapsModal({ ...similarMapsModal, copyType: 'all' })}
-                  className="w-4 h-4 accent-red-500"
+                  className="w-4 h-4 accent-[#4c8dff]"
                 />
-                <span className="text-[12px] text-white">{t.mapViewer.entireMap}</span>
+                <span className={`text-xs ${L ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>{t.mapViewer.entireMap}</span>
               </label>
             </div>
 
             {/* Separator */}
-            <div className="border-t border-gray-600" />
+            <div className={`border-t ${L ? 'border-black/[0.09]' : 'border-white/[0.09]'}`} />
 
             {/* Maps list */}
             <div className="flex flex-col gap-1">
               {similarMaps.length > 0 ? (
                 <>
                   <button
-                    className="text-[12px] text-red-400 hover:text-red-300 text-left mb-1"
+                    className={`text-xs text-left mb-1 font-medium ${L ? 'text-[#1d4ed8] hover:text-[#8f1f14]' : 'text-[#7fb0ff] hover:text-[#ff8a7a]'}`}
                     onClick={() => {
                       if (similarMapsModal.selectedMaps.length === similarMaps.length) {
                         setSimilarMapsModal({ ...similarMapsModal, selectedMaps: [] });
@@ -5779,8 +5862,10 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                       return (
                         <label
                           key={m.address}
-                          className={`flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors ${
-                            isSelected ? 'bg-white/10' : 'hover:bg-white/5'
+                          className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors ${
+                            isSelected
+                              ? (L ? 'bg-black/[0.05]' : 'bg-white/[0.07]')
+                              : (L ? 'hover:bg-black/[0.03]' : 'hover:bg-white/[0.04]')
                           }`}
                         >
                           <input
@@ -5792,28 +5877,28 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                                 : [...similarMapsModal.selectedMaps, m.address];
                               setSimilarMapsModal({ ...similarMapsModal, selectedMaps: newSelected });
                             }}
-                            className="w-4 h-4 accent-red-500 rounded"
+                            className="w-4 h-4 accent-[#4c8dff] rounded"
                           />
                           {/* Adresse hexa devant le nom, comme dans la liste des maps (sur demande) */}
-                          <span className="text-[11px] font-mono text-gray-400 flex-shrink-0">{m.address.toString(16).toUpperCase()}</span>
-                          <span className="text-[12px] text-white flex-1 truncate">{m.name}</span>
-                          <span className="text-[11px] text-gray-500">{dimStr}</span>
+                          <span className={`text-[11px] font-mono tabular-nums flex-shrink-0 ${L ? 'text-[#6b7280]' : 'text-[#98a0ae]'}`}>{m.address.toString(16).toUpperCase()}</span>
+                          <span className={`text-xs flex-1 truncate ${L ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>{m.name}</span>
+                          <span className={`text-[11px] tabular-nums ${L ? 'text-[#6b7280]' : 'text-[#98a0ae]'}`}>{dimStr}</span>
                         </label>
                       );
                     })}
                   </div>
                 </>
               ) : (
-                <p className="text-[12px] text-gray-500 italic">{t.mapViewer.noSimilarMaps}</p>
+                <p className={`text-xs italic ${L ? 'text-[#6b7280]' : 'text-[#98a0ae]'}`}>{t.mapViewer.noSimilarMaps}</p>
               )}
             </div>
 
             {/* Buttons */}
-            <div className="flex gap-2 mt-1">
+            <div className={`flex gap-2 mt-1 pt-3 border-t ${L ? 'border-black/[0.09]' : 'border-white/[0.09]'}`}>
               <button
                 type="button"
                 onClick={() => setSimilarMapsModal(null)}
-                className="flex-1 px-3 py-1.5 rounded text-[12px] font-medium text-gray-300 hover:bg-white/10 transition-colors"
+                className={`flex-1 h-8 px-3 rounded-md text-xs font-medium transition-colors ${L ? 'text-[#4b5563] hover:bg-black/[0.04]' : 'text-[#c9ced6] hover:bg-white/[0.05]'}`}
               >
                 {t.common.cancel}
               </button>
@@ -5832,10 +5917,10 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                       .replace('{count}', similarMapsModal.selectedMaps.length.toString()),
                   });
                 }}
-                className={`flex-1 px-3 py-1.5 rounded text-[12px] font-medium transition-colors ${
+                className={`flex-1 h-8 px-3 rounded-md text-xs font-medium transition-colors ${
                   similarMapsModal.selectedMaps.length > 0 && (similarMapsModal.copyType !== 'modifications' || hasModifications)
-                    ? 'text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400'
-                    : 'text-gray-500 bg-gray-700 cursor-not-allowed'
+                    ? 'text-white bg-[#4c8dff] hover:bg-[#3b7aeb]'
+                    : L ? 'text-[#9ca3af] bg-black/[0.05] cursor-not-allowed' : 'text-[#6b7280] bg-white/[0.05] cursor-not-allowed'
                 }`}
               >
                 {t.mapViewer.change}
@@ -5851,34 +5936,32 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
         const containerRect = tableContainerRef.current?.getBoundingClientRect();
         const centerX = containerRect ? containerRect.left + containerRect.width / 2 : window.innerWidth / 2;
         const centerY = containerRect ? containerRect.top + containerRect.height / 2 : window.innerHeight / 2;
+        const L = theme === 'light';
         return (
         <div
-          className="fixed z-[9999] rounded-lg shadow-2xl select-none"
+          className="fixed z-[9999] rounded-lg select-none overflow-hidden"
           style={{
             top: centerY,
             left: centerX,
             transform: 'translate(-50%, -50%)',
-            background: 'rgba(22, 25, 34, 0.92)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            backdropFilter: 'blur(18px) saturate(140%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(140%)',
+            background: L ? 'rgba(255, 255, 255, 0.98)' : 'rgba(20, 22, 27, 0.98)',
+            border: `1px solid ${L ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.09)'}`,
+            boxShadow: L ? '0 16px 40px rgba(15, 23, 42, 0.14)' : '0 20px 50px rgba(0, 0, 0, 0.55)',
             minWidth: '220px',
           }}
         >
           {/* Header */}
-          <div
-            className="px-3 py-2 flex items-center justify-between"
-            style={{ borderBottom: '1px solid rgba(128, 128, 128, 0.3)' }}
-          >
-            <span className="text-[12px] text-white font-medium">{t.mapViewer.changeAbsolute}</span>
+          <div className={`px-3.5 py-2.5 flex items-center justify-between border-b ${L ? 'border-black/[0.09]' : 'border-white/[0.09]'}`}>
+            <span className={`text-xs font-semibold tracking-tight ${L ? 'text-[#111827]' : 'text-[#f1f3f5]'}`}>{t.mapViewer.changeAbsolute}</span>
             <button
               onClick={() => setAbsoluteValueModal(null)}
-              className="p-0.5 rounded hover:bg-white/10 transition-colors text-gray-400 hover:text-white"
+              aria-label="Close"
+              className={`p-1 rounded-md transition-colors ${L ? 'text-[#6b7280] hover:bg-black/[0.05] hover:text-[#111827]' : 'text-[#98a0ae] hover:bg-white/[0.05] hover:text-[#f1f3f5]'}`}
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="p-3 flex flex-col gap-2">
+          <div className="p-3.5 flex flex-col gap-2.5">
             <input
               type="text"
               autoFocus
@@ -5902,7 +5985,11 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                   setAbsoluteValueModal(null);
                 }
               }}
-              className="w-full px-2 py-1.5 rounded text-[12px] text-white bg-white/10 border border-white/20 focus:outline-none"
+              className={`w-full h-8 px-2.5 rounded-md text-xs outline-none transition-colors focus:border-[#4c8dff] focus:ring-2 focus:ring-[#4c8dff]/20 ${
+                L
+                  ? 'bg-white border border-black/[0.12] text-[#111827] placeholder:text-[#9ca3af]'
+                  : 'bg-white/[0.04] border border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]'
+              }`}
               placeholder="Enter value..."
               spellCheck={false}
             />
@@ -5910,7 +5997,7 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
               <button
                 type="button"
                 onClick={() => setAbsoluteValueModal(null)}
-                className="flex-1 px-3 py-1.5 rounded text-[12px] font-medium text-gray-300 hover:bg-white/10 transition-colors"
+                className={`flex-1 h-8 px-3 rounded-md text-xs font-medium transition-colors ${L ? 'text-[#4b5563] hover:bg-black/[0.04]' : 'text-[#c9ced6] hover:bg-white/[0.05]'}`}
               >
                 {t.common.cancel}
               </button>
@@ -5926,10 +6013,10 @@ const [axesSwapped, setAxesSwapped] = useState<boolean>(false); // Track if axes
                     toast({ title: t.mapViewer.invalidValue, description: t.mapViewer.enterNumber, variant: "destructive" });
                   }
                 }}
-                className={`flex-1 px-3 py-1.5 rounded text-[12px] font-medium transition-colors ${
+                className={`flex-1 h-8 px-3 rounded-md text-xs font-medium transition-colors ${
                   absoluteValueModal.inputValue.trim()
-                    ? 'text-white bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400'
-                    : 'text-gray-500 bg-gray-700 cursor-not-allowed'
+                    ? 'text-white bg-[#4c8dff] hover:bg-[#3b7aeb]'
+                    : L ? 'text-[#9ca3af] bg-black/[0.05] cursor-not-allowed' : 'text-[#6b7280] bg-white/[0.05] cursor-not-allowed'
                 }`}
               >
                 {t.mapViewer.ok}

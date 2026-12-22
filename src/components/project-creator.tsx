@@ -2,7 +2,6 @@
 
 import { useState, useRef } from "react";
 import { PROJECT_NAME_MAX_LENGTH } from "@/lib/types";
-import { Button } from "@/components/ui/button";
 import { Upload, X, FileText, Check, Cpu, AlertCircle, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/contexts/i18n-context";
@@ -36,16 +35,13 @@ interface ECUIdentification {
 
 // Helper function to get stage icon styles based on stage value
 function getStageIconStyles(stage?: string, isLight?: boolean) {
-  switch (stage) {
-    case 'Stage 1':
-      return { background: 'bg-green-500/20', border: 'border-green-500/30', numberColor: 'text-green-500', stageNumber: '1' };
-    case 'Stage 2':
-      return { background: 'bg-yellow-500/20', border: 'border-yellow-500/30', numberColor: 'text-yellow-500', stageNumber: '2' };
-    case 'Stage 3':
-      return { background: 'bg-red-500/20', border: 'border-red-500/30', numberColor: 'text-red-500', stageNumber: '3' };
-    default:
-      return { background: isLight ? 'bg-black/[0.04]' : 'bg-slate-500/20', border: isLight ? 'border-black/10' : 'border-slate-500/30', numberColor: null, stageNumber: null };
-  }
+  const match = stage?.match(/^Stage\s*([123])$/i);
+  return {
+    background: isLight ? 'bg-black/[0.04]' : 'bg-white/[0.05]',
+    border: isLight ? 'border-black/[0.10]' : 'border-white/[0.10]',
+    numberColor: isLight ? 'text-[#b82c1e]' : 'text-[#f06a5a]',
+    stageNumber: match ? match[1] : null,
+  };
 }
 
 export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
@@ -117,9 +113,16 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
   // Suit le thème de l'écran hôte
   const themeCtx = useThemeOptional();
   const L = (themeCtx?.theme ?? "default") === "light";
-  const labelCls = `block text-sm font-medium mb-2 ${L ? 'text-slate-900' : 'text-white'}`;
-  const inputCls = `w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-0 ${L ? 'bg-black/[0.05] border border-black/20 text-slate-900 placeholder:text-black/40' : 'bg-black/15 border border-white/20 text-white placeholder:text-white/50'}`;
-  const inputSmCls = `w-full px-2 py-2 rounded-lg text-sm focus:outline-none focus:ring-0 ${L ? 'bg-black/[0.05] border border-black/20 text-slate-900 placeholder:text-black/40' : 'bg-black/15 border border-white/20 text-white placeholder:text-white/50'}`;
+  const ink = L ? "text-[#111827]" : "text-[#f1f3f5]";
+  const muted = L ? "text-[#6b7280]" : "text-[#98a0ae]";
+  const hairline = L ? "border-black/[0.09]" : "border-white/[0.09]";
+  const softBg = L ? "bg-black/[0.02]" : "bg-white/[0.02]";
+  const accentText = L ? "text-[#b82c1e]" : "text-[#f06a5a]";
+  const accentPanel = L ? "border-[#e03e2d]/25 bg-[#e03e2d]/[0.05]" : "border-[#e03e2d]/30 bg-[#e03e2d]/[0.08]";
+  const labelCls = `block text-xs font-medium mb-1.5 ${L ? 'text-[#4b5563]' : 'text-[#98a0ae]'}`;
+  const fieldCls = `w-full h-9 px-3 text-sm rounded-md border outline-none transition-colors focus:border-[#e03e2d] focus:ring-2 focus:ring-[#e03e2d]/20 ${L ? 'bg-white border-black/[0.12] text-[#111827] placeholder:text-[#9ca3af]' : 'bg-white/[0.03] border-white/[0.10] text-[#f1f3f5] placeholder:text-[#6b7280]'}`;
+  const inputCls = fieldCls;
+  const inputSmCls = fieldCls;
 
   const maxFileSize = platform.maxFileSizeMB * 1024 * 1024;
 
@@ -578,30 +581,28 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
   return (
     <div className="max-w-4xl mx-auto">
       <ZedGradientDefs />
-      <div className="border rounded-lg p-8" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
-        <h2 className={`text-2xl font-bold mb-6 ${L ? "text-slate-900" : "text-white"}`}>{t.upload?.title || "Create New Project"}</h2>
+      <div
+        className={`border rounded-lg p-6 sm:p-8 ${hairline}`}
+        style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}
+      >
+        <h2 className={`text-base font-semibold tracking-tight mb-6 ${ink}`}>{t.upload?.title || "Create New Project"}</h2>
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* File Upload Section */}
           <div>
             <label className={labelCls}>{t.upload?.ecuFile || "ECU File"} *</label>
             {!selectedFile ? (
               <label
-                className="flex flex-col items-center justify-center w-full h-32 rounded-lg cursor-pointer upload-zone-hover transition-colors"
-                style={{
-                  // Pointillés en dégradé du logo (rect SVG — les bordures CSS
-                  // n'acceptent pas de dégradé) + remplissage translucide du
-                  // même dégradé, sur verre flouté
-                  // Pointillés : noirs sur le thème clair, dégradé du logo en sombre
-                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%23dc2626'/%3E%3Cstop offset='50%25' stop-color='%23ef4444'/%3E%3Cstop offset='100%25' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='none' rx='8' ry='8' stroke='${L ? "%23000000" : "%23ffffff"}' stroke-width='4' stroke-dasharray='8 8'/%3E%3C/svg%3E"), linear-gradient(90deg, rgba(220, 38, 38, 0.12), rgba(239, 68, 68, 0.12), rgba(249, 115, 22, 0.12))`,
-                  backdropFilter: 'blur(8px) saturate(130%)',
-                  WebkitBackdropFilter: 'blur(8px) saturate(130%)',
-                }}
+                className={`flex flex-col items-center justify-center w-full h-32 rounded-md border border-dashed cursor-pointer transition-colors ${
+                  L
+                    ? 'border-black/[0.18] bg-black/[0.02] hover:bg-black/[0.04]'
+                    : 'border-white/[0.16] bg-white/[0.02] hover:bg-white/[0.04]'
+                }`}
               >
-                <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                  <Upload className="w-10 h-10 mb-3 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    <span className="font-semibold">{t.upload?.clickToUpload || "Click to upload"}</span>
+                <div className="flex flex-col items-center justify-center">
+                  <Upload className={`w-7 h-7 mb-2.5 ${muted}`} />
+                  <p className={`text-xs ${muted}`}>
+                    <span className={`font-semibold ${ink}`}>{t.upload?.clickToUpload || "Click to upload"}</span>
                   </p>
                 </div>
                 {/* Pas d'attribut accept : la boîte de dialogue Windows s'ouvre
@@ -614,85 +615,89 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
               </label>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between p-2 border rounded-lg" style={{ backgroundColor: L ? 'rgba(0, 0, 0, 0.05)' : 'hsla(0, 0%, 55.7%, 0.12)' }}>
+                <div className={`flex items-center justify-between p-2.5 border rounded-md ${hairline} ${softBg}`}>
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     {(() => {
                       const iconStyles = getStageIconStyles(stage, L);
                       return (
-                        <div className={`w-10 h-10 shrink-0 rounded-lg ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
+                        <div className={`w-9 h-9 shrink-0 rounded-md ${iconStyles.background} flex items-center justify-center border ${iconStyles.border}`}>
                           {iconStyles.stageNumber ? (
-                            <span className="text-base font-bold" style={{ fontStyle: 'italic' }}>
-                              <span className={L ? "text-slate-900" : "text-white"}>ST</span>
+                            <span className="text-sm font-semibold tabular-nums">
+                              <span className={ink}>ST</span>
                               <span className={iconStyles.numberColor}>{iconStyles.stageNumber}</span>
                             </span>
                           ) : (
-                            <ZedFileIcon className="w-5 h-5" barColor={L ? "#334155" : "#ffffff"} />
+                            <ZedFileIcon className="w-5 h-5" barColor={L ? "#374151" : "#f1f3f5"} />
                           )}
                         </div>
                       );
                     })()}
                     <div className="min-w-0">
-                      <p className={`font-medium truncate ${L ? "text-slate-900" : "text-white"}`} title={selectedFile.name}>{selectedFile.name}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className={`text-sm font-medium truncate ${ink}`} title={selectedFile.name}>{selectedFile.name}</p>
+                      <p className={`text-xs tabular-nums ${muted}`}>
                         {(selectedFile.size / 1024).toFixed(2)} KB
                       </p>
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
+                  <button
+                    type="button"
                     onClick={handleRemoveFile}
                     disabled={isUploading || isAnalyzing}
-                    className="shrink-0 ml-2 hover:bg-slate-500/20 text-slate-400 hover:text-white"
+                    aria-label="Remove file"
+                    className={`shrink-0 ml-2 h-7 w-7 inline-flex items-center justify-center rounded-md transition-colors disabled:opacity-40 ${
+                      L
+                        ? 'text-[#6b7280] hover:bg-black/[0.06] hover:text-[#111827]'
+                        : 'text-[#98a0ae] hover:bg-white/[0.06] hover:text-[#f1f3f5]'
+                    }`}
                   >
                     <X className="w-4 h-4" />
-                  </Button>
+                  </button>
                 </div>
 
                 {/* .ols version picker -- shown instead of the identification block while a
                     multi-version WinOLS project is waiting on the user to pick one saved
                     version (see `pendingOlsChoice`); identification only starts afterwards. */}
                 {pendingOlsChoice ? (
-                  <div className={`p-4 border rounded-lg ${L ? "bg-black/[0.03] border-black/10" : "bg-black/15 border-white/20"}`}>
-                    <p className={`text-sm font-medium mb-3 ${L ? "text-slate-900" : "text-white"}`}>
+                  <div className={`p-3.5 border rounded-md ${hairline} ${softBg}`}>
+                    <p className={`text-xs font-medium mb-2.5 ${ink}`}>
                       {t.upload?.olsPickVersion || "This WinOLS project has several saved versions — pick one to import:"}
                     </p>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       {pendingOlsChoice.versions.map((v) => (
                         <button
                           key={v.index}
                           type="button"
                           disabled={isExtractingOlsVersion}
                           onClick={() => chooseOlsVersion(v.index)}
-                          className={`w-full text-left px-3 py-2 rounded-lg border transition-colors disabled:opacity-50 ${
+                          className={`w-full text-left px-3 py-2 rounded-md border text-xs transition-colors disabled:opacity-50 ${
                             L
-                              ? "bg-white/60 border-black/10 hover:bg-white text-slate-900"
-                              : "bg-black/20 border-white/10 hover:bg-black/30 text-white"
+                              ? "bg-white border-black/[0.10] hover:bg-black/[0.03] text-[#111827]"
+                              : "bg-white/[0.03] border-white/[0.10] hover:bg-white/[0.06] text-[#f1f3f5]"
                           }`}
                         >
                           <span className="font-medium">
                             {v.label || `${t.upload?.olsVersion || "Version"} ${v.index}`}
                           </span>
-                          <span className={`ml-2 text-sm ${L ? "text-slate-500" : "text-slate-400"}`}>
+                          <span className={`ml-2 tabular-nums ${muted}`}>
                             ({(v.size / 1024).toFixed(0)} KB)
                           </span>
                         </button>
                       ))}
                     </div>
-                    <label className={`flex items-center gap-2 mt-3 text-sm cursor-pointer ${L ? "text-slate-700" : "text-slate-300"}`}>
+                    <label className={`flex items-center gap-2 mt-3 text-xs cursor-pointer ${L ? "text-[#4b5563]" : "text-[#c9ced6]"}`}>
                       <input
                         type="checkbox"
                         checked={importAllVersions}
                         onChange={(e) => setImportAllVersions(e.target.checked)}
                         disabled={isExtractingOlsVersion}
-                        className="accent-red-500"
+                        className="accent-[#e03e2d]"
                       />
                       <span>{t.upload?.olsImportAllVersions || "Also import the other saved versions as versions of the project"}</span>
                     </label>
                     {isExtractingOlsVersion && (
                       <div className="flex items-center gap-2 mt-3">
                         <div className={`loader loader-sm${L ? " loader-light" : ""}`} />
-                        <p className={`text-sm ${L ? "text-slate-500" : "text-slate-400"}`}>
+                        <p className={`text-xs ${muted}`}>
                           {t.upload?.analyzingEcu || "Analyzing ECU file..."}
                         </p>
                       </div>
@@ -702,55 +707,51 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
 
                 {/* ECU Identification Display */}
                 {isAnalyzing ? (
-                  <div className="flex items-center gap-3 p-4 border rounded-lg bg-red-500/10 border-red-500/30">
+                  <div className={`flex items-center gap-3 p-3.5 border rounded-md ${hairline} ${softBg}`}>
                     <div className={`loader loader-sm${L ? " loader-light" : ""}`} />
-                    <p className="font-medium text-white">{t.upload?.analyzingEcu || "Analyzing ECU file..."}</p>
+                    <p className={`text-xs font-medium ${ink}`}>{t.upload?.analyzingEcu || "Analyzing ECU file..."}</p>
                   </div>
                 ) : ecuIdentification ? (
                   ecuIdentification.ecu_type === "Unknown" ? (
                     canCreateWithoutDetection ? (
                       // Binaire non reconnu : le projet s'ouvre quand même, sans
                       // maps, et l'utilisateur y importe ses propres définitions.
-                      <div className="p-4 border rounded-lg bg-amber-500/10 border-amber-500/30">
+                      <div className={`p-3.5 border rounded-md ${accentPanel}`}>
                         <div className="flex items-start gap-3">
-                          <AlertCircle className={`w-6 h-6 flex-shrink-0 ${L ? "text-amber-600" : "text-amber-400"}`} />
-                          <div className="flex-1">
-                            {/* Titre et numéros sur la même ligne, à la même
-                                place que sur un fichier reconnu : le
-                                détecteur n'a rien trouvé, mais le projet
-                                WinOLS porte souvent ces numéros. */}
-                            <div className="flex items-center justify-between flex-1 gap-6">
-                              <p className={`font-semibold leading-none ${L ? "text-slate-900" : "text-white"}`}>
+                          <AlertCircle className={`w-4 h-4 mt-0.5 flex-shrink-0 ${accentText}`} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between flex-1 gap-4 flex-wrap">
+                              <p className={`text-sm font-medium leading-none ${ink}`}>
                                 {olsWithoutMaps
                                   ? (t.upload?.olsNoMaps || "ECU not supported and no map defined in the WinOLS project.")
                                   : (t.upload?.ecuNotDetected || "ECU not detected.")}
                               </p>
-                              <div className="flex items-center gap-6 flex-1 justify-center">
+                              <div className="flex items-center gap-4 flex-1 justify-center">
                                 {ecuIdentification.hardware_version && (
-                                  <div className={`flex items-center gap-2 text-sm leading-none ${L ? "text-slate-500" : "text-slate-400"}`}>
-                                    <span className="font-medium">HW:</span>
-                                    <span className="font-medium">{ecuIdentification.hardware_version}</span>
+                                  <div className={`flex items-center gap-1.5 text-xs leading-none font-mono tabular-nums ${muted}`}>
+                                    <span>HW:</span>
+                                    <span>{ecuIdentification.hardware_version}</span>
                                   </div>
                                 )}
                                 {ecuIdentification.software_version && (
-                                  <div className={`flex items-center gap-2 text-sm leading-none ${L ? "text-slate-500" : "text-slate-400"}`}>
-                                    <span className="font-medium">SW:</span>
-                                    <span className="font-medium">{ecuIdentification.software_version}</span>
+                                  <div className={`flex items-center gap-1.5 text-xs leading-none font-mono tabular-nums ${muted}`}>
+                                    <span>SW:</span>
+                                    <span>{ecuIdentification.software_version}</span>
                                   </div>
                                 )}
                               </div>
                             </div>
-                            <p className={`mt-2 text-sm ${L ? "text-amber-700" : "text-amber-300"}`}>
+                            <p className={`mt-2 text-xs leading-relaxed ${L ? "text-[#4b5563]" : "text-[#c9ced6]"}`}>
                               {t.upload?.ecuNotDetectedImport || "ZedSuite does not detect this file yet. You can still create the project, then import a map definition file (.xdf or .json) for this binary."}
                             </p>
                           </div>
                         </div>
                       </div>
                     ) : (
-                    <div className="p-4 border rounded-lg bg-red-500/10 border-red-500/30">
+                    <div className={`p-3.5 border rounded-md ${accentPanel}`}>
                       <div className="flex items-center gap-3">
-                        <AlertCircle className="w-6 h-6 flex-shrink-0 text-red-400" />
-                        <p className="font-semibold leading-none text-white text-center flex-1">
+                        <AlertCircle className={`w-4 h-4 flex-shrink-0 ${accentText}`} />
+                        <p className={`text-sm font-medium leading-snug flex-1 ${ink}`}>
                           {olsProject && olsProject.info.maps_count === 0
                             ? (t.upload?.olsNoMaps || "ECU not supported and no map defined in the WinOLS project.")
                             : (t.upload?.ecuNotDetected || "ECU not detected. Check that the file is the correct size and is not encrypted.")}
@@ -759,38 +760,38 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
                     </div>
                     )
                   ) : (
-                    <div className={`p-4 border rounded-lg ${L ? "bg-green-600/10 border-green-600/30" : "bg-green-500/10 border-white-500/30"}`}>
+                    <div className={`p-3.5 border rounded-md ${hairline} ${softBg}`}>
                       <div className="flex items-center gap-3">
-                        <Cpu className={`w-6 h-6 flex-shrink-0 ${L ? "text-green-700" : "text-white"}`} />
-                        <div className="flex items-center justify-between flex-1 gap-6">
-                          <p className={`font-semibold leading-none ${L ? "text-slate-900" : "text-white"}`}>
+                        <Cpu className={`w-4 h-4 flex-shrink-0 ${L ? "text-[#374151]" : "text-[#c9ced6]"}`} />
+                        <div className="flex items-center justify-between flex-1 gap-4 flex-wrap">
+                          <p className={`text-sm font-medium leading-none ${ink}`}>
                             {ecuIdentification.manufacturer} {ecuIdentification.ecu_type}
                           </p>
-                          <div className="flex items-center gap-6 flex-1 justify-center">
+                          <div className="flex items-center gap-4 flex-1 justify-center">
                             {ecuIdentification.hardware_version && (
-                              <div className={`flex items-center gap-2 text-sm leading-none ${L ? "text-slate-500" : "text-slate-400"}`}>
-                                <span className="font-medium">HW:</span>
-                                <span className="font-medium">{ecuIdentification.hardware_version}</span>
+                              <div className={`flex items-center gap-1.5 text-xs leading-none font-mono tabular-nums ${muted}`}>
+                                <span>HW:</span>
+                                <span>{ecuIdentification.hardware_version}</span>
                               </div>
                             )}
                             {ecuIdentification.software_version && (
-                              <div className={`flex items-center gap-2 text-sm leading-none ${L ? "text-slate-500" : "text-slate-400"}`}>
-                                <span className="font-medium">SW:</span>
-                                <span className="font-medium">{ecuIdentification.software_version}</span>
+                              <div className={`flex items-center gap-1.5 text-xs leading-none font-mono tabular-nums ${muted}`}>
+                                <span>SW:</span>
+                                <span>{ecuIdentification.software_version}</span>
                               </div>
                             )}
                           </div>
                         </div>
                       </div>
                       {olsProject && (
-                        <div className={`mt-3 pt-3 border-t text-sm ${L ? "border-black/10 text-slate-600" : "border-white/10 text-slate-300"}`}>
+                        <div className={`mt-3 pt-2.5 border-t text-xs ${hairline} ${muted}`}>
                           <p>
-                            <span className="font-medium">{t.upload?.olsProject || "WinOLS project"}</span>
+                            <span className={`font-medium ${L ? "text-[#374151]" : "text-[#c9ced6]"}`}>{t.upload?.olsProject || "WinOLS project"}</span>
                             {" — "}
                             {(t.upload?.olsMapsCount || "{count} map(s) defined in the WinOLS project").replace("{count}", String(olsProject.info.maps_count))}
                           </p>
                           {ecuIdentification.ols_maps && (
-                            <p className={`mt-1 ${L ? "text-amber-700" : "text-amber-300"}`}>
+                            <p className={`mt-1 leading-relaxed ${accentText}`}>
                               {t.upload?.olsUnsupportedEcu || "ZedSuite has no detector for this ECU: the maps shown are the ones defined in the WinOLS project. Solutions, fault codes and the power estimate are not available on it."}
                             </p>
                           )}
@@ -803,12 +804,10 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
                 {/* Import de projet WinOLS et import de définitions de maps :
                     encore en bêta, on le dit avant de créer le projet. */}
                 {!isAnalyzing && ecuIdentification && betaPath && (
-                  <div className={`mt-3 p-3 border rounded-lg flex items-start gap-3 ${
-                    L ? "bg-amber-500/10 border-amber-500/40" : "bg-amber-500/10 border-amber-500/30"
-                  }`}>
-                    <AlertTriangle className={`w-5 h-5 flex-shrink-0 mt-0.5 ${L ? "text-amber-600" : "text-amber-400"}`} />
-                    <p className={`text-sm ${L ? "text-amber-800" : "text-amber-200"}`}>
-                      <span className="font-semibold">{t.upload?.betaTitle || "Beta"}</span>
+                  <div className={`mt-3 p-3 border rounded-md flex items-start gap-2.5 ${hairline} ${softBg}`}>
+                    <AlertTriangle className={`w-4 h-4 flex-shrink-0 mt-0.5 ${accentText}`} />
+                    <p className={`text-xs leading-relaxed ${L ? "text-[#4b5563]" : "text-[#c9ced6]"}`}>
+                      <span className={`font-semibold ${ink}`}>{t.upload?.betaTitle || "Beta"}</span>
                       {" — "}
                       {t.upload?.betaImportNotice ||
                         "Reading WinOLS projects and imported map definitions is still beta: expect files it does not read yet, maps or axes it reads differently, and bugs. A lot of work is left on it. Report what you hit, with the file if you can."}
@@ -835,8 +834,8 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
           </div>
 
           {/* Vehicle Information */}
-          <div className="border-t pt-6">
-            <h3 className={`text-lg font-semibold mb-4 ${L ? "text-slate-900" : "text-white"}`}>{t.upload?.vehicleInfo || "Vehicle Information (Optional)"}</h3>
+          <div className={`border-t pt-5 ${hairline}`}>
+            <h3 className={`text-sm font-semibold tracking-tight mb-4 ${ink}`}>{t.upload?.vehicleInfo || "Vehicle Information (Optional)"}</h3>
             <div className="grid md:grid-cols-3 gap-3">
               {/* Première ligne: Brand - Model - Year */}
               <div>
@@ -983,12 +982,12 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-3 pt-4">
-            <Button
+          <div className={`flex gap-3 pt-4 border-t ${hairline}`}>
+            <button
+              type="button"
               onClick={handleCreateProject}
               disabled={!selectedFile || !projectName.trim() || isUploading || isAnalyzing || !!pendingOlsChoice || (ecuIdentification?.ecu_type === "Unknown" && !canCreateWithoutDetection)}
-              className="w-full bg-gradient-to-r from-red-600/90 via-red-500/90 to-orange-500/90 hover:from-red-500/90 hover:via-red-400/90 hover:to-orange-400/90 text-white shadow-lg shadow-red-500/20"
-              size="lg"
+              className="w-full h-9 inline-flex items-center justify-center rounded-md bg-[#e03e2d] hover:bg-[#c93324] text-white text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isUploading ? (
                 <span className="inline-flex items-center">
@@ -1001,11 +1000,11 @@ export function ProjectCreator({ onProjectCreated }: ProjectCreatorProps) {
                 </span>
               ) : (
                 <>
-                  <Check className="w-4 h-4 mr-2" />
+                  <Check className="w-4 h-4 mr-1.5" />
                   {t.upload?.createProject || "Create Project & Detect Maps"}
                 </>
               )}
-            </Button>
+            </button>
           </div>
         </div>
       </div>

@@ -21,7 +21,7 @@ interface ChecksumModalProps {
   exportComplete?: boolean;
   /** État du checksum des données à exporter, vérifié à l'ouverture :
    *  ok → export direct, bad → proposer la correction avant l'export,
-   *  unsupported → checksum non vérifiable, export sans correction seulement. */
+   *  unsupported → checksum non vérifiable, export sans correction seule. */
   status?: ExportChecksumStatus;
 }
 
@@ -41,89 +41,96 @@ export function ChecksumModal({
   const themeCtx = useThemeOptional();
   const L = (themeCtx?.theme ?? "default") === "light";
 
+  const busy = isCalculating || status === "checking";
+  const done = calculationComplete || exportComplete || (!busy && status === "ok");
+  const warn = !busy && !done && (status === "bad" || status === "unsupported");
+
+  const ink = L ? "text-[#111827]" : "text-[#f1f3f5]";
+  const muted = L ? "text-[#4b5563]" : "text-[#98a0ae]";
+  const hairline = L ? "border-black/10" : "border-white/[0.09]";
+  const iconBox = warn
+    ? L
+      ? "border-[#e03e2d]/25 bg-[#e03e2d]/[0.07] text-[#b82c1e]"
+      : "border-[#e03e2d]/30 bg-[#e03e2d]/[0.12] text-[#f06a5a]"
+    : L
+      ? "border-black/10 bg-black/[0.04] text-[#374151]"
+      : "border-white/10 bg-white/[0.05] text-[#c9ced6]";
 
   return (
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center backdrop-blur-sm"
       style={{
-        backgroundColor: '#000000a2',
-        animation: isClosing ? 'backdropFadeOut 0.2s ease-out forwards' : 'backdropFadeIn 0.2s ease-out forwards'
+        backgroundColor: "#000000a2",
+        animation: isClosing
+          ? "backdropFadeOut 0.2s ease-out forwards"
+          : "backdropFadeIn 0.2s ease-out forwards",
       }}
+      onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md overflow-hidden"
+        className="relative w-full max-w-md mx-4"
         style={{
-          animation: isClosing ? 'modalCollapse 0.2s ease-out forwards' : 'modalExpand 0.2s ease-out forwards'
+          animation: isClosing
+            ? "modalCollapse 0.2s ease-out forwards"
+            : "modalExpand 0.2s ease-out forwards",
         }}
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Close button - only on initial choice screen */}
-        {!isCalculating && !calculationComplete && !exportComplete && status !== "checking" && (
-          <button
-            onClick={onClose}
-            className={`absolute top-4 right-4 z-10 p-2 rounded-lg transition-colors ${L ? "hover:bg-black/5" : "hover:bg-white/5"}`}
-            style={{ color: L ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.6)' }}
-          >
-            <X className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* Modal Content - Same style as ProjectInfoEditModal */}
-        <div className="border rounded-lg p-8" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
-          {/* Header with icon — état vérifié à l'ouverture : spinner pendant
-              la vérification, vert si le checksum est déjà bon, alerte s'il
-              doit être recalculé (puis les phases correction/terminé). */}
-          <div className="flex flex-col items-center mb-6">
+        <div className="border rounded-lg overflow-hidden" style={L ? MODAL_GLASS_LIGHT : MODAL_GLASS}>
+          <div className={`flex items-start gap-3 px-6 py-5 border-b ${hairline}`}>
             <div
-              className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
-              style={{
-                backgroundColor: calculationComplete || exportComplete || (!isCalculating && status === "ok")
-                  ? 'rgba(34, 197, 94, 0.15)'
-                  : !isCalculating && (status === "bad" || status === "unsupported")
-                    ? 'rgba(245, 158, 11, 0.15)'
-                    : 'rgba(59, 130, 246, 0.15)'
-              }}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${iconBox}`}
             >
-              {calculationComplete || exportComplete || (!isCalculating && status === "ok") ? (
-                <Check className="w-10 h-10" style={{ color: '#22c55e' }} />
-              ) : !isCalculating && (status === "bad" || status === "unsupported") ? (
-                <AlertTriangle className="w-10 h-10" style={{ color: '#f59e0b' }} />
+              {done ? (
+                <Check className="h-4 w-4" />
+              ) : warn ? (
+                <AlertTriangle className="h-4 w-4" />
               ) : (
-                <RefreshCw
-                  className={`w-10 h-10 ${isCalculating || status === "checking" ? 'animate-spin' : ''}`}
-                  style={{ color: '#3b82f6' }}
-                />
+                <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
               )}
             </div>
-
-            {/* Title */}
-            <h2 className={`text-xl font-semibold text-center ${L ? "text-slate-900" : "text-white"}`}>
-              {exportComplete
-                ? t.checksum.exportComplete
-                : isCalculating
-                ? t.checksum.calculating
-                : calculationComplete
-                  ? t.checksum.complete
-                  : status === "checking"
-                    ? t.checksum.verifying
-                    : status === "ok"
-                      ? t.checksum.exportStatusOk
-                      : status === "unsupported"
-                        ? t.checksum.statusUnsupported
-                        : t.checksum.exportStatusBad}
-            </h2>
-            {!isCalculating && !calculationComplete && !exportComplete && status === "unsupported" && (
-              <p className={`mt-3 text-sm text-center ${L ? "text-slate-600" : "text-white/70"}`}>
-                {t.checksum.exportStatusUnsupportedHint}
-              </p>
+            <div className="min-w-0 flex-1">
+              <h2 className={`text-base font-semibold leading-6 tracking-tight ${ink}`}>
+                {exportComplete
+                  ? t.checksum.exportComplete
+                  : isCalculating
+                    ? t.checksum.calculating
+                    : calculationComplete
+                      ? t.checksum.complete
+                      : status === "checking"
+                        ? t.checksum.verifying
+                        : status === "ok"
+                          ? t.checksum.exportStatusOk
+                          : status === "unsupported"
+                            ? t.checksum.statusUnsupported
+                            : t.checksum.exportStatusBad}
+              </h2>
+              {!isCalculating && !calculationComplete && !exportComplete && status === "unsupported" && (
+                <p className={`mt-1 text-sm leading-relaxed ${muted}`}>
+                  {t.checksum.exportStatusUnsupportedHint}
+                </p>
+              )}
+            </div>
+            {!isCalculating && !calculationComplete && !exportComplete && status !== "checking" && (
+              <button
+                onClick={onClose}
+                className={`-mr-1 -mt-1 p-1.5 rounded-md transition-colors ${muted} ${
+                  L ? "hover:bg-black/5 hover:text-[#111827]" : "hover:bg-white/5 hover:text-[#f1f3f5]"
+                }`}
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
             )}
           </div>
 
           {/* Action buttons — selon l'état du checksum */}
           {!isCalculating && !calculationComplete && !exportComplete && status === "ok" && (
-            <div className="flex">
+            <div className="px-6 py-4 flex justify-end">
               <Button
                 onClick={onExportChecksumOk}
-                className="flex-1 bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white"
+                size="sm"
+                className="h-9 px-5 bg-[#e03e2d] hover:bg-[#c93324] text-white"
               >
                 {t.checksum.exportNow}
               </Button>
@@ -132,28 +139,21 @@ export function ChecksumModal({
           {/* Non vérifiable : pas de bouton « checksum OK » ni de correction,
               l'export garde un nom sans _ChecksumOK */}
           {!isCalculating && !calculationComplete && !exportComplete && status === "unsupported" && (
-            <div className="flex">
-              <Button
-                onClick={onExportWithoutChecksum}
-                variant="outline"
-                className="flex-1"
-              >
+            <div className="px-6 py-4 flex justify-end">
+              <Button onClick={onExportWithoutChecksum} variant="outline" size="sm" className="h-9 px-4">
                 {t.checksum.exportWithoutCorrection}
               </Button>
             </div>
           )}
           {!isCalculating && !calculationComplete && !exportComplete && status === "bad" && (
-            <div className="flex gap-3">
-              <Button
-                onClick={onExportWithoutChecksum}
-                variant="outline"
-                className="flex-1"
-              >
+            <div className="px-6 py-4 flex gap-2 justify-end">
+              <Button onClick={onExportWithoutChecksum} variant="outline" size="sm" className="h-9 px-4">
                 {t.checksum.exportWithoutCorrection}
               </Button>
               <Button
                 onClick={onExportWithChecksum}
-                className="flex-1 bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-500 hover:via-red-400 hover:to-orange-400 text-white"
+                size="sm"
+                className="h-9 px-5 bg-[#e03e2d] hover:bg-[#c93324] text-white"
               >
                 {t.checksum.correctBeforeExport}
               </Button>
@@ -172,24 +172,12 @@ export function ChecksumModal({
           to { opacity: 0; }
         }
         @keyframes modalExpand {
-          from {
-            opacity: 0;
-            transform: scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
         }
         @keyframes modalCollapse {
-          from {
-            opacity: 1;
-            transform: scale(1);
-          }
-          to {
-            opacity: 0;
-            transform: scale(0.95);
-          }
+          from { opacity: 1; transform: translateY(0); }
+          to { opacity: 0; transform: translateY(6px); }
         }
       `}</style>
     </div>

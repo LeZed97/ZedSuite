@@ -33,18 +33,18 @@ export function ZoomControl({ percent, onStep, onSet, className = "" }: ZoomCont
 
   const borderColor =
     theme === "light"
-      ? "rgba(15,20,35,0.1)"
+      ? "rgba(15,23,42,0.12)"
       : theme === "oled"
-        ? "rgba(255,255,255,0.06)"
-        : "rgba(255,255,255,0.08)";
+        ? "rgba(255,255,255,0.08)"
+        : "rgba(255,255,255,0.10)";
   const background =
     theme === "light"
-      ? "rgba(255,255,255,0.6)"
+      ? "rgba(255,255,255,0.72)"
       : theme === "oled"
-        ? "rgba(20,20,23,0.85)"
-        : "rgba(22,25,34,0.55)";
-  const textColor = theme === "light" ? "#000000" : "rgba(255, 255, 255, 0.7)";
-  const hoverClass = theme === "light" ? "hover:bg-black/10" : "hover:bg-white/10";
+        ? "rgba(20,20,23,0.88)"
+        : "rgba(255,255,255,0.03)";
+  const textColor = theme === "light" ? "#374151" : "#c9ced6";
+  const hoverClass = theme === "light" ? "hover:bg-black/[0.06]" : "hover:bg-white/[0.07]";
   const range = `${APP_MIN_ZOOM_PERCENT} – ${APP_MAX_ZOOM_PERCENT} %`;
 
   const commit = () => {
@@ -55,7 +55,7 @@ export function ZoomControl({ percent, onStep, onSet, className = "" }: ZoomCont
 
   return (
     <div
-      className={`flex items-center rounded-lg px-1 flex-shrink-0 ${className}`}
+      className={`flex items-center rounded-md px-0.5 flex-shrink-0 ${className}`}
       style={{ background, border: `1px solid ${borderColor}` }}
     >
       <Button
