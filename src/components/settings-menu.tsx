@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { StyledSelect } from "@/components/styled-select";
+import { McpSettingsSection } from "@/components/mcp-settings-section";
 import {
   clearCustomWallpaper,
   getCustomWallpaper,
@@ -416,6 +417,14 @@ export function SettingsMenu({ isOpen, onClose, isClosing = false }: SettingsMen
                       </div>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              {/* MCP Section */}
+              <div className={`border-t ${divider} pt-6`}>
+                <h3 className={`text-lg font-semibold mb-4 ${textMain}`}>MCP</h3>
+                <div className="p-4 rounded-lg" style={cardBg}>
+                  <McpSettingsSection isLight={menuLight} compact />
                 </div>
               </div>
 

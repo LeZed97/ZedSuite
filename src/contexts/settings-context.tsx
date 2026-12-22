@@ -21,6 +21,8 @@ export interface UserSettings {
    *  type de calculateur et le réappliquer aux autres projets du même ECU
    *  (lib/map-display-prefs) */
   rememberMapDisplay: boolean;
+  /** Enable local ZedSuite MCP server integration */
+  mcpEnabled: boolean;
 }
 
 // Detect browser language
@@ -48,6 +50,7 @@ const defaultSettings: UserSettings = {
   editorWallpaper: "auto",
   companyName: "",
   rememberMapDisplay: false,
+  mcpEnabled: true,
 };
 
 export interface PlatformSettings {
@@ -102,6 +105,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             editorWallpaper: parsed.editorWallpaper ?? defaultSettings.editorWallpaper,
             companyName: parsed.companyName ?? defaultSettings.companyName,
             rememberMapDisplay: parsed.rememberMapDisplay ?? defaultSettings.rememberMapDisplay,
+            mcpEnabled: parsed.mcpEnabled ?? defaultSettings.mcpEnabled,
           };
           // Apply localStorage settings immediately
           setSettings(localSettings);
@@ -136,6 +140,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                 editorWallpaper: data.editorWallpaper ?? defaultSettings.editorWallpaper,
                 companyName: data.companyName ?? defaultSettings.companyName,
                 rememberMapDisplay: data.rememberMapDisplay ?? defaultSettings.rememberMapDisplay,
+                mcpEnabled: data.mcpEnabled ?? defaultSettings.mcpEnabled,
               });
             }
             // If local settings exist, keep them (they are more recent from user's last save)

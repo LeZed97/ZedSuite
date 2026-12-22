@@ -845,3 +845,59 @@ pub fn list_ecus() -> Result<serde_json::Value, String> {
         "version": env!("CARGO_PKG_VERSION"),
     }))
 }
+
+#[derive(Debug, Serialize)]
+pub struct McpStatusReport {
+    pub zedsuite_bin_path: String,
+    pub zedsuite_bin_found: bool,
+    pub enabled: bool,
+}
+
+fn find_mcp_binary(name: &str) -> (String, bool) {
+    let exe_name = if cfg!(target_os = "windows") {
+        format!("{}.exe", name)
+    } else {
+        name.to_string()
+    };
+    if let Ok(current_exe) = std::env::current_exe() {
+        if let Some(dir) = current_exe.parent() {
+            let sibling = dir.join(&exe_name);
+            if sibling.is_file() {
+                return (sibling.to_string_lossy().to_string(), true);
+            }
+            if let Some(parent) = dir.parent() {
+                for sub in ["release", "debug"] {
+                    let cand = parent.join(sub).join(&exe_name);
+                    if cand.is_file() {
+                        return (cand.to_string_lossy().to_string(), true);
+                    }
+                }
+            }
+        }
+    }
+    (exe_name, false)
+}
+
+/// Inspect local ZedSuite MCP server binary status and enabled flag.
+#[tauri::command]
+pub fn get_mcp_status() -> McpStatusReport {
+    let (zedsuite_bin_path, zedsuite_bin_found) = find_mcp_binary("zedsuite-mcp");
+    McpStatusReport {
+        zedsuite_bin_path,
+        zedsuite_bin_found,
+        enabled: crate::mcp::store::is_mcp_enabled(),
+    }
+}
+
+/// Persist the MCP enabled flag into `app_data_dir/mcp.json` so `zedsuite-mcp` enforces it.
+#[tauri::command]
+pub fn set_mcp_enabled(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    use tauri::Manager;
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join("mcp.json");
+    let body = serde_json::json!({ "enabled": enabled });
+    std::fs::write(&path, serde_json::to_string_pretty(&body).unwrap_or_default())
+        .map_err(|e| format!("Failed to write mcp.json: {}", e))?;
+    Ok(())
+}

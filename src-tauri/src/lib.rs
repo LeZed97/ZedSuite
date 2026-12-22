@@ -5,6 +5,7 @@
 pub mod commands;
 pub mod detector;
 pub mod mappack_import;
+pub mod mcp;
 pub mod models;
 pub mod ols_import;
 pub mod ols_maps;
@@ -94,6 +95,8 @@ pub fn run() {
             commands::open_project_dir,
             commands::projects_dir_size,
             commands::open_external_url,
+            commands::get_mcp_status,
+            commands::set_mcp_enabled,
             update::check_for_update,
             update::fetch_roadmap,
             update::download_and_install_update,

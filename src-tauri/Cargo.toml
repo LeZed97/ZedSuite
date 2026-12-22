@@ -6,6 +6,15 @@ description = "ZedSuite - Open source ECU map editor (Bosch EDC15/EDC16)"
 authors = ["ZedSuite contributors"]
 license = "GPL-3.0-only"
 repository = "https://github.com/LeZed97/ZedSuite"
+default-run = "zedsuite"
+
+[[bin]]
+name = "zedsuite"
+path = "src/main.rs"
+
+[[bin]]
+name = "zedsuite-mcp"
+path = "src/bin/zedsuite-mcp.rs"
 
 [lib]
 name = "zedsuite_lib"
